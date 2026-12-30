@@ -5,16 +5,29 @@ SHELL := /bin/bash
 WORK := $(BUILD_ROOT)/work
 SRC := $(WORK)/src
 OLD := $(WORK)/legacy
+GFX_SRC := $(WORK)/gfx
 INPUTS := Makefile build.mk ../dependencies.mk ../slices.mk ../../altivec_toolchains.mk
 PATCH := patch --batch --forward --no-backup-if-mismatch -F0 -p0
 
 .PHONY: all $(ARCHES)
 all: $(ARCHES)
 	mkdir -p $(BUILD_ROOT)/lib $(BUILD_ROOT)/include/SDL2
-	cp $(SRC)/include/*.h $(BUILD_ROOT)/include/SDL2/
+	cp $(SRC)/include/*.h $(GFX_SRC)/SDL2_*.h $(BUILD_ROOT)/include/SDL2/
 	cp $(SRC)/LICENSE.txt $(BUILD_ROOT)/lib/SDL2-LICENSE.txt
-	$(FAT) -create $(foreach a,$(ARCHES),$(WORK)/$(a)/libSDL2.a) -output $(BUILD_ROOT)/lib/libSDL2.a
-	$(FAT) $(BUILD_ROOT)/lib/libSDL2.a -verify_arch $(ARCHES)
+	# COPYING is just a link; the image filter notice credits both authors.
+	awk '/^Copyright/ {show=1} /^\*\// {exit} show' $(GFX_SRC)/SDL2_imageFilter.c \
+	  > $(BUILD_ROOT)/lib/SDL2_gfx-LICENSE.txt
+	for lib in libSDL2.a libSDL2_gfx.a; do \
+	  $(FAT) -create $(foreach a,$(ARCHES),$(WORK)/$(a)/$$lib) -output $(BUILD_ROOT)/lib/$$lib; \
+	  $(FAT) $(BUILD_ROOT)/lib/$$lib -verify_arch $(ARCHES); \
+	done
+
+$(GFX_SRC)/.ready: $(INPUTS) gfx.patch tarballs/$(GFX)
+	rm -rf $(GFX_SRC)
+	mkdir -p $(GFX_SRC)
+	tar -xzf tarballs/$(GFX) --strip-components=1 -C $(GFX_SRC)
+	$(PATCH) -d $(GFX_SRC) < gfx.patch
+	touch $@
 
 # One shared header set for each universal archive. The platform header needs
 # the lower deployment guard for consumers as well as for the legacy build.
@@ -42,7 +55,7 @@ $(OLD)/.ready: $(SRC)/.ready tarballs/$(COCOA) $(wildcard legacy/*.patch)
 	$(foreach f,$(addprefix tarballs/,$(COCOA_PATCHES)) $(wildcard legacy/*.patch),$(PATCH) -d $(OLD) < $(f);)
 	touch $@
 
-$(filter ppc i386,$(ARCHES)): $(OLD)/.ready
-$(filter-out ppc i386,$(ARCHES)): $(SRC)/.ready
+$(filter ppc i386,$(ARCHES)): $(OLD)/.ready $(GFX_SRC)/.ready
+$(filter-out ppc i386,$(ARCHES)): $(SRC)/.ready $(GFX_SRC)/.ready
 $(ARCHES):
-	$(MAKE) -f slice.mk PLATFORM=$(PLATFORM) ARCH=$@ SRC=$(dir $<)
+	$(MAKE) -f slice.mk PLATFORM=$(PLATFORM) ARCH=$@ SRC=$(dir $<) GFX_SRC=$(GFX_SRC)

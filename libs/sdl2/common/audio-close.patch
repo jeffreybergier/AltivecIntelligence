@@ -1,0 +1,20 @@
+--- src/audio/SDL_audio.c
++++ src/audio/SDL_audio.c
+@@ -1208,7 +1207,0 @@
+-    if (device->mixer_lock != NULL) {
+-        SDL_DestroyMutex(device->mixer_lock);
+-    }
+-
+-    SDL_free(device->work_buffer);
+-    SDL_FreeAudioStream(device->stream);
+-
+@@ -1227 +1220,8 @@
+-    SDL_FreeDataQueue(device->buffer_queue);
++    /* Altivec: CoreAudio can still enter the paused render callback until
++       the backend stops its Audio Unit or joins its Audio Queue thread. */
++    if (device->mixer_lock != NULL) {
++        SDL_DestroyMutex(device->mixer_lock);
++    }
++    SDL_free(device->work_buffer);
++    SDL_FreeAudioStream(device->stream);
++    SDL_FreeDataQueue(device->buffer_queue);

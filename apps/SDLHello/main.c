@@ -1,5 +1,32 @@
-/* Click, tap or press Space to wink. No assets, fonts or other libraries. */
+/* Click, tap or press Space for a wink and a short chirp. */
 #include <SDL2/SDL.h>
+#include <SDL2/SDL2_gfxPrimitives.h>
+
+static SDL_AudioDeviceID openSpeaker(void)
+{
+  SDL_AudioSpec want;
+  SDL_zero(want);
+  want.freq = 44100;
+  want.format = AUDIO_S16SYS;
+  want.channels = 1;
+  want.samples = 1024;
+  if (SDL_InitSubSystem(SDL_INIT_AUDIO) < 0) return 0;
+  return SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
+}
+
+static void chirp(SDL_AudioDeviceID speaker)
+{
+  Sint16 sound[4410];
+  int i;
+  for (i = 0; i < 4410; ++i) {
+    double t = i / 4410.0;
+    sound[i] = (Sint16)(6000 * (1 - t) * SDL_sin(6.2831853 * t * (80 - 30 * t)));
+  }
+  SDL_ClearQueuedAudio(speaker);
+  if (SDL_QueueAudio(speaker, sound, sizeof(sound)) < 0)
+    SDL_Log("Cannot queue chirp: %s", SDL_GetError());
+  SDL_PauseAudioDevice(speaker, 0);
+}
 
 static void box(SDL_Renderer *r, int x, int y, int w, int h)
 {
@@ -27,6 +54,10 @@ static void draw(SDL_Renderer *r, int wink)
   box(r, 17, 18, 1, 1);
   box(r, 18, 19, 4, 1);
   box(r, 22, 18, 1, 1);
+  if (wink) {
+    arcRGBA(r, 29, 16, 4, 315, 45, 255, 147, 85, 255);
+    arcRGBA(r, 29, 16, 7, 315, 45, 255, 147, 85, 255);
+  }
   SDL_RenderPresent(r);
 }
 
@@ -34,6 +65,7 @@ int main(int argc, char **argv)
 {
   SDL_Window *window = NULL;
   SDL_Renderer *renderer = NULL;
+  SDL_AudioDeviceID speaker = 0;
   SDL_Event event;
   int wink = 0, status = 1;
   Uint32 flags = SDL_WINDOW_ALLOW_HIGHDPI;
@@ -49,6 +81,8 @@ int main(int argc, char **argv)
   renderer = SDL_CreateRenderer(window, -1, 0);
   if (!renderer || SDL_RenderSetLogicalSize(renderer, 40, 40) < 0) goto done;
   draw(renderer, wink);
+  speaker = openSpeaker();
+  if (!speaker) SDL_Log("No speaker: %s", SDL_GetError());
   while (SDL_WaitEvent(&event)) {
     if (event.type == SDL_QUIT || (event.type == SDL_KEYDOWN &&
         event.key.keysym.sym == SDLK_ESCAPE)) {
@@ -59,6 +93,7 @@ int main(int argc, char **argv)
     if (event.type == SDL_MOUSEBUTTONDOWN || (event.type == SDL_KEYDOWN &&
         event.key.keysym.sym == SDLK_SPACE && !event.key.repeat)) {
       wink = !wink;
+      if (speaker) chirp(speaker);
     } else if (event.type != SDL_WINDOWEVENT &&
                event.type != SDL_APP_DIDENTERFOREGROUND) {
       continue;
@@ -67,6 +102,7 @@ int main(int argc, char **argv)
   }
 done:
   if (status) SDL_Log("SDL Hello: %s", SDL_GetError());
+  if (speaker) SDL_CloseAudioDevice(speaker);
   if (renderer) SDL_DestroyRenderer(renderer);
   if (window) SDL_DestroyWindow(window);
   SDL_Quit();

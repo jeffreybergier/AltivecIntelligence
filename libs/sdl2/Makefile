@@ -3,6 +3,7 @@
 include ../download.mk
 
 SDL := SDL2-$(SDL2_VER).tar.gz
+GFX := SDL2_gfx-$(SDL2_GFX_VER).tar.gz
 COCOA := SDL2-$(SDL2_COCOA_VER).tar.gz
 PORTS := https://raw.githubusercontent.com/macos-powerpc/powerpc-ports/$(SDL2_PORTS_REV)/devel/libsdl2/files
 PPC := 0001-Fixes-for-PowerPC.patch
@@ -19,6 +20,8 @@ SHA_$(YUV) := f6ff1a8933435a7f18d1b7517290db8891e95a07b2fa5f9d93b5fc027cdfb240
 
 tarballs/$(SDL): force-download-check | tarballs
 	$(call download_to_target,https://github.com/libsdl-org/SDL/releases/download/release-$(SDL2_VER)/$(SDL) https://www.libsdl.org/release/$(SDL),$(SDL2_SHA256))
+tarballs/$(GFX): force-download-check | tarballs
+	$(call download_to_target,https://www.ferzkopp.net/Software/SDL2_gfx/$(GFX),$(SDL2_GFX_SHA256))
 tarballs/$(COCOA): force-download-check | tarballs
 	$(call download_to_target,https://www.libsdl.org/release/$(COCOA),$(SDL2_COCOA_SHA256))
 $(addprefix tarballs/,$(PATCHES)): force-download-check | tarballs
@@ -27,8 +30,8 @@ $(addprefix tarballs/,$(PATCHES)): force-download-check | tarballs
 .PHONY: all mac phone test clean prune-intermediates package
 all: mac phone
 mac: $(addprefix tarballs/,$(COCOA) $(PATCHES))
-mac phone: tarballs/$(SDL)
-	$(MAKE) -f build.mk PLATFORM=$@ SDL=$(SDL) COCOA=$(COCOA) \
+mac phone: tarballs/$(SDL) tarballs/$(GFX)
+	$(MAKE) -f build.mk PLATFORM=$@ SDL=$(SDL) COCOA=$(COCOA) GFX=$(GFX) \
 	  PPC=$(PPC) GCC_PATCH=$(GCC) COCOA_PATCHES='$(VIDEO) $(MOUSE) $(YUV)'
 test: all
 	+bash test.sh
@@ -42,7 +45,9 @@ package:
 	  out="$(CURDIR)/build-release/AltivecSDL2-$${pair#*:}-static.zip"; \
 	  rm -f "$$out"; \
 	  (cd "$$base" && test -s include/SDL2/SDL.h && \
-	    zip -q -MM "$$out" include/SDL2/*.h lib/libSDL2.a lib/SDL2-LICENSE.txt); \
+	    test -s include/SDL2/SDL2_gfxPrimitives.h && \
+	    zip -q -MM "$$out" include/SDL2/*.h lib/libSDL2.a lib/SDL2-LICENSE.txt \
+	      lib/libSDL2_gfx.a lib/SDL2_gfx-LICENSE.txt); \
 	done
 prune-intermediates:
 	rm -rf build-mac/work build-phone/work

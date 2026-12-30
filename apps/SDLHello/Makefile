@@ -6,6 +6,7 @@ PRODUCTS = SDLHello
 SDLHello_TYPE = app
 SDLHello_SOURCES = main.c
 SDLHello_SDL2 = static
+SDLHello_SDL2_GFX = static
 SDLHello_PLIST = Info-$(PLATFORM).plist
 ifeq ($(PLATFORM),phone)
 SDLHello_SIGN = 1

@@ -1,8 +1,7 @@
 
-/* Altivec static video/input profile, appended to the public SDL_config.h. */
+/* Altivec static profile, appended to the public SDL_config.h. */
 #ifndef ALTIVEC_SDL2_CONFIG
 #define ALTIVEC_SDL2_CONFIG
-#undef SDL_AUDIO_DRIVER_COREAUDIO
 #undef SDL_AUDIO_DRIVER_DISK
 #undef SDL_JOYSTICK_IOKIT
 #undef SDL_JOYSTICK_HIDAPI

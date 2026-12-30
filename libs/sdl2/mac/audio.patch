@@ -1,0 +1,12 @@
+--- src/audio/coreaudio/SDL_coreaudio.m
++++ src/audio/coreaudio/SDL_coreaudio.m
+@@ -907 +907,3 @@
+-        if (@available(macOS 10.15, iOS 13, *)) {
++        if ([[NSProcessInfo processInfo] respondsToSelector:@selector(isOperatingSystemAtLeastVersion:)] &&
++            [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:
++                (NSOperatingSystemVersion){10, 15, 0}]) {
+@@ -915 +917,3 @@
+-        if (@available(macOS 10.15, iOS 13, *)) {
++        if ([[NSProcessInfo processInfo] respondsToSelector:@selector(isOperatingSystemAtLeastVersion:)] &&
++            [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:
++                (NSOperatingSystemVersion){10, 15, 0}]) {

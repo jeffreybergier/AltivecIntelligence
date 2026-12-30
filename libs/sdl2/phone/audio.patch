@@ -1,0 +1,85 @@
+--- src/audio/coreaudio/SDL_coreaudio.m
++++ src/audio/coreaudio/SDL_coreaudio.m
+@@ -338 +338 @@
+-    if (this != NULL && this->hidden != NULL && this->hidden->audioQueue != NULL && this->hidden->interrupted && AudioQueueStart(this->hidden->audioQueue, NULL) == AVAudioSessionErrorCodeNone) {
++    if (this != NULL && this->hidden != NULL && this->hidden->audioQueue != NULL && this->hidden->interrupted && AudioQueueStart(this->hidden->audioQueue, NULL) == noErr) {
+@@ -354 +354,6 @@
+-        NSNumber *type = note.userInfo[AVAudioSessionInterruptionTypeKey];
++        /* On iOS 5 use the app lifecycle without taking over the session delegate. */
++        if ([note.name isEqualToString:UIApplicationWillResignActiveNotification]) {
++            interruption_begin(self.device);
++            return;
++        }
++        NSNumber *type = [note.userInfo objectForKey:AVAudioSessionInterruptionTypeKey];
+@@ -379 +383,0 @@
+-        NSString *mode = AVAudioSessionModeDefault;
+@@ -420,4 +423,0 @@
+-        if (category == AVAudioSessionCategoryPlayAndRecord) {
+-            options |= AVAudioSessionCategoryOptionAllowBluetoothA2DP |
+-                       AVAudioSessionCategoryOptionAllowAirPlay;
+-        }
+@@ -429 +429 @@
+-        if ([session respondsToSelector:@selector(setCategory:mode:options:error:)]) {
++        if ([session respondsToSelector:@selector(setCategory:withOptions:error:)]) {
+@@ -436 +436 @@
+-                if (![session setCategory:category mode:mode options:options error:&err]) {
++                if (![session setCategory:category withOptions:options error:&err]) {
+@@ -460 +460 @@
+-                if ([err code] == AVAudioSessionErrorCodeResourceNotAvailable &&
++                if (allow_playandrecord && hint && !open_capture_devices &&
+@@ -481,4 +481,7 @@
+-            [center addObserver:listener
+-                       selector:@selector(audioSessionInterruption:)
+-                           name:AVAudioSessionInterruptionNotification
+-                         object:session];
++            if ([session respondsToSelector:@selector(categoryOptions)]) {
++                [center addObserver:listener selector:@selector(audioSessionInterruption:)
++                               name:AVAudioSessionInterruptionNotification object:session];
++            } else {
++                [center addObserver:listener selector:@selector(audioSessionInterruption:)
++                               name:UIApplicationWillResignActiveNotification object:nil];
++            }
+@@ -501,7 +503,0 @@
+-        } else {
+-            SDLInterruptionListener *listener = nil;
+-            listener = (SDLInterruptionListener *)CFBridgingRelease(this->hidden->interruption_listener);
+-            [center removeObserver:listener];
+-            @synchronized(listener) {
+-                listener.device = NULL;
+-            }
+@@ -711,0 +708,10 @@
++#ifndef MACOSX_COREAUDIO
++    /* Remove interruption observers before disposing the queue. */
++    SDLInterruptionListener *listener = CFBridgingRelease(this->hidden->interruption_listener);
++    if (listener) {
++        [[NSNotificationCenter defaultCenter] removeObserver:listener];
++        @synchronized(listener) {
++            listener.device = NULL;
++        }
++    }
++#endif
+@@ -730,0 +737,2 @@
++    /* Do not pause/resume the disposed queue while changing category. */
++    this->hidden->audioQueue = NULL;
+@@ -1087,2 +1095,9 @@
+-        [session setPreferredSampleRate:this->spec.freq error:nil];
+-        this->spec.freq = (int)session.sampleRate;
++        int rate;
++        if ([session respondsToSelector:@selector(setPreferredSampleRate:error:)]) {
++            [session setPreferredSampleRate:this->spec.freq error:NULL];
++            rate = (int)session.sampleRate;
++        } else {
++            [session setPreferredHardwareSampleRate:this->spec.freq error:NULL];
++            rate = (int)session.currentHardwareSampleRate;
++        }
++        if (rate > 0) this->spec.freq = rate;
+@@ -1185,2 +1200,7 @@
+-    spec->freq = [session sampleRate];
+-    spec->channels = [session outputNumberOfChannels];
++    if ([session respondsToSelector:@selector(sampleRate)]) {
++        spec->freq = session.sampleRate;
++        spec->channels = iscapture ? session.inputNumberOfChannels : session.outputNumberOfChannels;
++    } else {
++        spec->freq = session.currentHardwareSampleRate;
++        spec->channels = iscapture ? session.currentHardwareInputNumberOfChannels : session.currentHardwareOutputNumberOfChannels;
++    }

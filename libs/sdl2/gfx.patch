@@ -1,0 +1,9 @@
+--- SDL2_imageFilter.c
++++ SDL2_imageFilter.c
+@@ -87 +87,6 @@
++#ifdef USE_MMX
+     return SDL_HasMMX();
++#else
++    /* Altivec: never route Intel CPUs to the uncompiled MMX stubs. */
++    return 0;
++#endif

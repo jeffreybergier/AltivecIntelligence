@@ -16,6 +16,7 @@ endif
 # Upstream's current Objective-C backends require ARC; Tiger uses only MRC.
 ifeq ($(call legacy,$(ARCH)),)
 OBJC_FLAGS := -fobjc-arc -fblocks
+DIRS += audio/coreaudio
 endif
 # Skip empty or inapplicable translation units in the upstream directories.
 OMIT := %/imKStoUCS.c %/SDL_audiodev.c %/SDL_d3dmath.c %/SDL_egl.c \
@@ -30,12 +31,26 @@ endif
 SOURCES := $(filter-out $(OMIT),$(foreach d,$(DIRS),$(wildcard $(SRC)src/$(d)/*.c $(SRC)src/$(d)/*.m)))
 OBJECTS := $(patsubst $(SRC)src/%,$(OUT)/%.o,$(SOURCES))
 
+ifneq ($(call legacy,$(ARCH)),)
+OBJECTS += $(OUT)/audio/tiger.o
+$(OUT)/audio/tiger.o: legacy/tiger.c $(SRC).ready slice.mk
+	@mkdir -p $(@D)
+	@$(CC) $(FLAGS) -I$(SRC)src/audio -c $< -o $@
+endif
+GFX_OBJECTS := $(addprefix $(OUT)/gfx/SDL2_,framerate.o gfxPrimitives.o imageFilter.o rotozoom.o)
+
+.DEFAULT_GOAL := all
 .PHONY: all
-all: $(OUT)/libSDL2.a
+all: $(OUT)/libSDL2.a $(OUT)/libSDL2_gfx.a
 $(OUT)/libSDL2.a: $(OBJECTS)
+$(OUT)/libSDL2_gfx.a: $(GFX_OBJECTS)
+$(OUT)/libSDL2.a $(OUT)/libSDL2_gfx.a:
 	@rm -f $@
 	@$(call ar,$(ARCH)) rc $@ $^
 	@$(call ranlib,$(ARCH)) $@
+$(OUT)/gfx/%.o: $(GFX_SRC)/%.c $(GFX_SRC)/.ready $(SRC).ready slice.mk
+	@mkdir -p $(@D)
+	@$(CC) $(FLAGS) -c $< -o $@
 $(OUT)/%.o: $(SRC)src/% $(SRC).ready slice.mk
 	@mkdir -p $(@D)
 	@$(CC) $(FLAGS) $(if $(filter %.m,$<),$(OBJC_FLAGS)) -c $< -o $@

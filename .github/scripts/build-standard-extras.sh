@@ -31,6 +31,8 @@ for path in \
   libs/core/build-phone/lib/libAltivecCore.a \
   libs/sdl2/build-mac/lib/libSDL2.a \
   libs/sdl2/build-phone/lib/libSDL2.a \
+  libs/sdl2/build-mac/lib/libSDL2_gfx.a \
+  libs/sdl2/build-phone/lib/libSDL2_gfx.a \
   libs/cocoa/build-mac/lib/AltivecCocoa.framework \
   libs/cocoa/build-phone/lib/libAltivecCocoa.a \
   libs/cocoa-sqlite/build-mac/lib/libAltivecCocoaSQLite.a \

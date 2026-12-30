@@ -5,10 +5,20 @@ ALTIVECSQLITE_DIR ?= $(ALTIVEC_ROOT)/libs/cocoa-sqlite/build-$(if $(filter macOS
 $(foreach p,$(PRODUCTS),$(if $($(p)_SQLITE),$(if $($(p)_CORE),,$(error $(p)_SQLITE requires explicit $(p)_CORE linkage))))
 ALTIVECSDL2_DIR ?= $(ALTIVEC_ROOT)/libs/sdl2/build-$(if $(filter macOS,$(ALTIVEC_PLATFORM)),mac,phone)
 ifeq ($(ALTIVEC_PLATFORM),macOS)
-sdl2_link := -framework Cocoa -framework Carbon -framework IOKit -framework OpenGL -lobjc
+sdl2_link := -framework Cocoa -framework Carbon -framework IOKit -framework OpenGL -framework CoreAudio -framework AudioUnit -framework AudioToolbox -lobjc
 else ifeq ($(ALTIVEC_PLATFORM),iOS)
-sdl2_link := -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore -framework OpenGLES -lobjc
+sdl2_link := -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore -framework OpenGLES -framework AudioToolbox -framework AVFoundation -lobjc
 endif
+# Link the extension before its SDL dependency for single-pass linkers.
+define sdl2_gfx_library
+ifneq ($(strip $($(1)_SDL2_GFX)):$(strip $($(1)_SDL2)),static:static)
+$$(error $(1)_SDL2_GFX requires static linkage and $(1)_SDL2 = static)
+endif
+$(1)_STATIC_LIBS += $(ALTIVECSDL2_DIR)/lib/libSDL2_gfx.a
+$(1)_RESOURCES += $(if $(filter app,$($(1)_TYPE)),$(ALTIVECSDL2_DIR)/lib/SDL2_gfx-LICENSE.txt)
+endef
+$(foreach p,$(PRODUCTS),$(if $($(p)_SDL2_GFX),$(eval $(call sdl2_gfx_library,$(p)))))
+
 define sdl2_library
 ifneq ($(strip $($(1)_SDL2)),static)
 $$(error $(1)_SDL2 requires static linkage)
