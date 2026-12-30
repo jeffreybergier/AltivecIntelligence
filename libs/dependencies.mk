@@ -1,0 +1,13 @@
+# Pinned AltivecCore inputs. Downloads live in ignored, BuildKit-mounted caches.
+# Keep URLs versioned: the same digest is required for every mirror and cache hit.
+OPENSSL_VER := 3.5.10
+OPENSSL_SHA256 := 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+CURL_VER := 8.24.0
+CURL_SHA256 := 879678355aba249bff88332d297dae28c606dbd435720faa52d166c2abf15ef4
+ZLIB_VER := 1.2.13
+ZLIB_SHA256 := b3a24de97a8fdbc835b9833169501030b8977031bcb54b3b3ac13740f846ab30
+SQLITE_VER := 3550000
+SQLITE_YEAR := 2026
+SQLITE_SHA256 := c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782
+CACERT_DATE := 2026-12-03
+CACERT_SHA256 := e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12

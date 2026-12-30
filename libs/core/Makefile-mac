@@ -91,30 +91,8 @@ dynamic: $(PUBLIC_LIBS) $(PUBLIC_LIB_DIR)/cacert.pem \
 	@echo "-----------------------------------------------------------"
 	@$(MAKE) --no-print-directory -f Makefile-mac prune-build-files
 
-curl-ready:
-	@if [ ! -f "$(CURL_DIR)/lib/libcurl.a" ] || \
-	    [ ! -f "$(CURL_DIR)/lib/libssl.a" ] || \
-	    [ ! -f "$(CURL_DIR)/lib/libcrypto.a" ] || \
-	    [ ! -f "$(CURL_DIR)/lib/libz.a" ] || \
-	    [ ! -f "$(CURL_DIR)/lib/cacert.pem" ]; then \
-		echo "--- Building Mac libcurl static dependency ---"; \
-		$(MAKE) -C $(CWD)/../libcurl mac-static; \
-	fi
-
-sqlite-ready:
-	@if [ ! -f "$(SQLITE_DIR)/lib/libsqlite3.a" ] || \
-	    [ ! -f "$(SQLITE_DIR)/include/sqlite3.h" ]; then \
-		echo "--- Building Mac SQLite static dependency ---"; \
-		$(MAKE) -C $(CWD)/../sqlite mac; \
-	fi
-
-$(addprefix $(PUBLIC_LIB_DIR)/,$(CURL_PUBLIC_FILES)): $(PUBLIC_LIB_DIR)/%: | curl-ready
-	mkdir -p $(PUBLIC_LIB_DIR)
-	cp $(CURL_DIR)/lib/$* $@
-
-$(addprefix $(PUBLIC_LIB_DIR)/,$(SQLITE_PUBLIC_FILES)): $(PUBLIC_LIB_DIR)/%: | sqlite-ready
-	mkdir -p $(PUBLIC_LIB_DIR)
-	cp $(SQLITE_DIR)/lib/$* $@
+PLATFORM := mac
+include dependency-inputs.mk
 
 define thin_component_rule
 $(INTERMEDIATE)/thin/$1/%.a: $(PUBLIC_LIB_DIR)/%.a
@@ -285,7 +263,7 @@ $(PUBLIC_LIB_DIR)/libcjson.a: $(PREFIX)/lib/libcjson.a
 	mkdir -p $(PUBLIC_LIB_DIR)
 	cp $< $@
 
-$(PUBLIC_INCLUDE_DIR)/.stamp: AltivecCore.h | curl-ready sqlite-ready
+$(PUBLIC_INCLUDE_DIR)/.stamp: AltivecCore.h curl-ready sqlite-ready
 	mkdir -p $(PUBLIC_INCLUDE_DIR)
 	rm -rf $(PUBLIC_INCLUDE_DIR)/curl $(PUBLIC_INCLUDE_DIR)/openssl \
 	       $(PUBLIC_INCLUDE_DIR)/AltivecCore
@@ -298,7 +276,7 @@ $(PUBLIC_INCLUDE_DIR)/.stamp: AltivecCore.h | curl-ready sqlite-ready
 	cp AltivecCore.h $(PUBLIC_INCLUDE_DIR)/
 	mkdir -p $(PUBLIC_INCLUDE_DIR)/AltivecCore
 	cp $(PUBLIC_INCLUDE_DIR)/AltivecCore.h \
-	   $(PUBLIC_INCLUDE_DIR)/zlib.h \
+	   $(PUBLIC_INCLUDE_DIR)/zlib.h $(PUBLIC_INCLUDE_DIR)/zconf.h \
 	   $(PUBLIC_INCLUDE_DIR)/sqlite3.h \
 	   $(PUBLIC_INCLUDE_DIR)/cJSON.h \
 	   $(PUBLIC_INCLUDE_DIR)/cJSON_Utils.h \
@@ -307,7 +285,7 @@ $(PUBLIC_INCLUDE_DIR)/.stamp: AltivecCore.h | curl-ready sqlite-ready
 	   $(PUBLIC_INCLUDE_DIR)/AltivecCore/
 	touch $@
 
-verify-mac: $(PUBLIC_LIBS)
+verify-mac: $(PUBLIC_LIBS) $(PUBLIC_INCLUDE_DIR)/.stamp
 	@echo "--- Verifying Mac AltivecCore static libraries ---"
 	@missing=0; \
 	for lib in $(PUBLIC_LIBS); do \
@@ -420,7 +398,7 @@ $(FRAMEWORK_BUNDLE)/$(FRAMEWORK_NAME): $(INTERMEDIATE)/AltivecCore.dylib \
 	mkdir -p $(FRAMEWORK_VERSION_DIR)/Headers $(FRAMEWORK_VERSION_DIR)/Resources
 	cp $(INTERMEDIATE)/AltivecCore.dylib $(FRAMEWORK_VERSION_DIR)/$(FRAMEWORK_NAME)
 	cp $(FRAMEWORK_INFO_PLIST) $(FRAMEWORK_VERSION_DIR)/Resources/Info.plist
-	cp $(PUBLIC_LIB_DIR)/cacert.pem $(FRAMEWORK_VERSION_DIR)/Resources/cacert.pem
+	cp $(PUBLIC_LIB_DIR)/cacert.pem $(NOTICES) $(FRAMEWORK_VERSION_DIR)/Resources/
 	cp -R $(PUBLIC_INCLUDE_DIR)/* $(FRAMEWORK_VERSION_DIR)/Headers/
 	ln -sf $(FRAMEWORK_VERSION) $(FRAMEWORK_BUNDLE)/Versions/Current
 	ln -sf Versions/Current/$(FRAMEWORK_NAME) $(FRAMEWORK_BUNDLE)/$(FRAMEWORK_NAME)

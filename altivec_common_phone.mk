@@ -247,7 +247,7 @@ $(APP_BUNDLE): $(INT_DIR)/$(APP_NAME)-bin $(PHONE_BUNDLE_DEPS)
 	$(call copy_bundle_localizations,$@,copy)
 	@if [ "$(ALTIVECCORE_REQUIRED)" = "1" ] && [ -f "$(ALTIVECCORE_DIR)/lib/cacert.pem" ]; then \
 		echo "  > copying cacert.pem" ; \
-		cp "$(ALTIVECCORE_DIR)/lib/cacert.pem" $@/ ; \
+		cp "$(ALTIVECCORE_DIR)/lib/cacert.pem" $(wildcard $(ALTIVECCORE_DIR)/lib/AltivecCore-Licenses.txt) $@/ ; \
 	fi
 	$(call copy_altiveccocoa_fonts,1,$@/Fonts)
 	@echo "  > extracting symbols"

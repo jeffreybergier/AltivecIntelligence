@@ -1,76 +1,90 @@
-# AltivecIntelligence Common Build Settings for libcurl
-# Included by Makefile-phone and Makefile-mac
+include ../slices.mk
+include ../download.mk
 
-# --- Toolchain Paths ---
-include $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../altivec_toolchains.mk)
-BIN_DIR=$(MODERN_BIN)
+JOBS ?= $(shell getconf _NPROCESSORS_ONLN)
+PREFIX := $(BUILD_ROOT)/prefix
+LIB := $(BUILD_ROOT)/lib
+HEADERS := $(BUILD_ROOT)/include
+ARCHIVES := libcurl.a libssl.a libcrypto.a libz.a
+ZLIB_TARBALL := $(TARBALL_DIR)/zlib-$(ZLIB_VER).tar.gz
+OPENSSL_TARBALL := $(TARBALL_DIR)/openssl-$(OPENSSL_VER).tar.gz
+CURL_TARBALL := $(TARBALL_DIR)/curl-$(CURL_VER).tar.gz
+CACERT := $(TARBALL_DIR)/cacert-$(CACERT_DATE).pem
+SOURCES := $(ZLIB_TARBALL) $(OPENSSL_TARBALL) $(CURL_TARBALL)
 
-# --- Standard Flags ---
-OPT_FLAGS=-O3
-COMMON_WARN_FLAGS=-Wall -Wimplicit-function-declaration
-# zlib 1.2.13 defines fdopen as a function-like NULL macro whenever Apple's
-# TARGET_OS_MAC macro exists. Modern Clang then expands that macro inside the iOS
-# SDK's stdio declaration. A self-referential object macro marks fdopen as
-# available without rewriting either the SDK or the vendored source.
-ZLIB_MODERN_CFLAGS=$(OPT_FLAGS) -Dfdopen=fdopen \
-                    -Wno-deprecated-non-prototype -Wno-macro-redefined
+$(ZLIB_TARBALL): force-download-check | $(TARBALL_DIR)
+	$(call download_to_target,https://zlib.net/fossils/$(@F) https://github.com/madler/zlib/releases/download/v$(ZLIB_VER)/$(@F),$(ZLIB_SHA256))
 
-# --- Deployment Targets ---
-MAC_MIN_PPC=10.4
-MAC_MIN_X86=10.4
-MAC_MIN_X64=10.9
-MAC_MIN_ARM64=11.0
-IOS_MIN_VER=5.0
+$(OPENSSL_TARBALL): force-download-check | $(TARBALL_DIR)
+	$(call download_to_target,https://github.com/openssl/openssl/releases/download/openssl-$(OPENSSL_VER)/$(@F) https://www.openssl.org/source/$(@F),$(OPENSSL_SHA256))
 
-# PPC specific flags from altivec_common_mac.mk
-# -fPIC: required so static .o files can be re-linked into AltivecCore.dylib.
-#        Modern (x64/arm64) arches default to PIC; legacy GCC needs it explicit.
-LEGACY_GCC_FLAGS=-fno-stack-protector -fno-common -fno-zero-initialized-in-bss -fPIC
-PPC_COMPAT_FLAGS=$(LEGACY_GCC_FLAGS)
+$(CURL_TARBALL): force-download-check | $(TARBALL_DIR)
+	$(call download_to_target,https://curl.se/download/$(@F) https://github.com/curl/curl/releases/download/curl-$(subst .,_,$(CURL_VER))/$(@F),$(CURL_SHA256))
 
-# Jobs for parallel make
-JOBS=$(shell getconf _NPROCESSORS_ONLN)
+$(CACERT): force-download-check | $(TARBALL_DIR)
+	$(call download_to_target,https://curl.se/ca/$(@F),$(CACERT_SHA256))
 
-# Network downloads are part of dependency bootstrapping. Use retries and a
-# temporary output file so transient CDN errors do not leave corrupt archives.
-CURL_RETRY_FLAGS=--fail --location --retry 5 --retry-delay 2 \
-                 --retry-all-errors --connect-timeout 30
+.PHONY: all static clean prune-build-files sources
+all: static
+sources: $(SOURCES) $(CACERT)
+static: $(BUILD_ROOT)/.built $(LIB)/cacert.pem $(LIB)/licenses.txt
+	@for lib in $(ARCHIVES); do $(FAT) $(LIB)/$$lib -verify_arch $(ARCHES) || exit 1; done
 
-define download_to_target
-	@set -e; \
-	validate_download() { \
-	  case "$$2" in \
-	    *.tar.gz) tar -tzf "$$1" >/dev/null 2>&1 ;; \
-	    *.pem) grep -q -- '-----BEGIN CERTIFICATE-----' "$$1" ;; \
-	    *) test -s "$$1" ;; \
-	  esac; \
-	}; \
-	if test -f "$@"; then \
-	  if validate_download "$@" "$@"; then \
-	    exit 0; \
-	  fi; \
-	  echo " [!] Invalid cached download: $@"; \
-	  rm -f "$@"; \
-	fi; \
-	tmp="$@.tmp"; \
-	rm -f "$$tmp"; \
-	for url in $(1); do \
-	  echo "  > downloading $$url"; \
-	  if curl $(CURL_RETRY_FLAGS) "$$url" -o "$$tmp"; then \
-	    if validate_download "$$tmp" "$@"; then \
-	      mv "$$tmp" "$@"; \
-	      exit 0; \
-	    fi; \
-	    echo "  > rejected invalid response from $$url"; \
-	  fi; \
-	  rm -f "$$tmp"; \
-	done; \
-	echo " [!] ERROR: failed to download $@"; \
-	exit 1
-endef
+$(LIB)/cacert.pem: $(CACERT) ../dependencies.mk libcurl_common.mk
+	mkdir -p $(@D)
+	install -m 0644 $< $@
 
-# Re-run download recipes so cached files are validated before use. Valid
-# files return immediately; invalid files are replaced from the configured URLs.
-force-download-check:
+# Extract notices from the same verified inputs, not a moving upstream branch.
+$(LIB)/licenses.txt: $(SOURCES) ../dependencies.mk libcurl_common.mk
+	mkdir -p $(@D)
+	@set -e; { \
+	  echo 'OpenSSL $(OPENSSL_VER)'; \
+	  tar -xOf $(OPENSSL_TARBALL) openssl-$(OPENSSL_VER)/LICENSE.txt; \
+	  echo; echo 'curl $(CURL_VER)'; \
+	  tar -xOf $(CURL_TARBALL) curl-$(CURL_VER)/COPYING; \
+	  echo; echo 'zlib $(ZLIB_VER)'; \
+	  tar -xOf $(ZLIB_TARBALL) zlib-$(ZLIB_VER)/LICENSE; \
+	} > $@.tmp
+	mv $@.tmp $@
 
-.PHONY: force-download-check
+# Keep the completed outputs reusable after pruning the large source trees.
+OUTPUTS := $(addprefix $(LIB)/,$(ARCHIVES)) \
+           $(addprefix $(HEADERS)/,curl/curl.h openssl/ssl.h zlib.h zconf.h \
+             openssl/configuration.h $(foreach a,$(ARCHES),openssl/configuration-$(a).h))
+ifneq ($(filter-out $(wildcard $(OUTPUTS)),$(OUTPUTS)),)
+.PHONY: $(BUILD_ROOT)/.built
+endif
+
+$(BUILD_ROOT)/.built: $(SOURCES) $(MAKEFILE_LIST) compile-slice.sh configuration-$(PLATFORM).h
+	rm -f $@
+	$(MAKE) -f Makefile-$(PLATFORM) assemble
+	$(MAKE) -f Makefile-$(PLATFORM) prune-build-files
+	touch $@
+
+# Each inner build already runs in parallel. Do not multiply JOBS per slice.
+.NOTPARALLEL: assemble
+.PHONY: assemble
+assemble: $(foreach arch,$(ARCHES),$(PREFIX)/$(arch)/.done)
+	mkdir -p $(LIB)
+	set -e; for lib in $(ARCHIVES); do \
+	  $(FAT) -create $(foreach a,$(ARCHES),$(PREFIX)/$(a)/lib/$$lib) -output $(LIB)/$$lib; \
+	done
+	rm -rf $(HEADERS)
+	cp -R $(PREFIX)/arm64/include $(HEADERS)
+	@set -e; for a in $(ARCHES); do \
+	  diff -qr --exclude=configuration.h $(PREFIX)/arm64/include $(PREFIX)/$$a/include; \
+	  cp $(PREFIX)/$$a/include/openssl/configuration.h $(HEADERS)/openssl/configuration-$$a.h; \
+	done
+	cp configuration-$(PLATFORM).h $(HEADERS)/openssl/configuration.h
+
+$(PREFIX)/%/.done: $(MAKEFILE_LIST) compile-slice.sh $(SOURCES)
+	@echo "--- Building zlib $(ZLIB_VER), OpenSSL $(OPENSSL_VER), curl $(CURL_VER) ($(PLATFORM) $*) ---"
+	CC="$(CC_$*)" CFLAGS="$(FLAGS_$*)" AR="$(call ar,$*)" RANLIB="$(call ranlib,$*)" \
+	  JOBS="$(JOBS)" bash compile-slice.sh $(PLATFORM) $* $(abspath $(SOURCES))
+	touch $@
+
+prune-build-files:
+	rm -rf $(BUILD_ROOT)/intermediate $(PREFIX) $(BUILD_ROOT)/stamps
+
+clean:
+	rm -rf $(BUILD_ROOT)

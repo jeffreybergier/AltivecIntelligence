@@ -64,30 +64,8 @@ dynamic:
 	@echo "     Use static linkage for legacy iOS compatibility."
 	@exit 1
 
-curl-ready:
-	@if [ ! -f "$(CURL_DIR)/lib/libcurl.a" ] || \
-	    [ ! -f "$(CURL_DIR)/lib/libssl.a" ] || \
-	    [ ! -f "$(CURL_DIR)/lib/libcrypto.a" ] || \
-	    [ ! -f "$(CURL_DIR)/lib/libz.a" ] || \
-	    [ ! -f "$(CURL_DIR)/lib/cacert.pem" ]; then \
-		echo "--- Building Phone libcurl static dependency ---"; \
-		$(MAKE) -C $(CWD)/../libcurl phone-static; \
-	fi
-
-sqlite-ready:
-	@if [ ! -f "$(SQLITE_DIR)/lib/libsqlite3.a" ] || \
-	    [ ! -f "$(SQLITE_DIR)/include/sqlite3.h" ]; then \
-		echo "--- Building Phone SQLite static dependency ---"; \
-		$(MAKE) -C $(CWD)/../sqlite phone; \
-	fi
-
-$(addprefix $(PUBLIC_LIB_DIR)/,$(CURL_PUBLIC_FILES)): $(PUBLIC_LIB_DIR)/%: | curl-ready
-	mkdir -p $(PUBLIC_LIB_DIR)
-	cp $(CURL_DIR)/lib/$* $@
-
-$(addprefix $(PUBLIC_LIB_DIR)/,$(SQLITE_PUBLIC_FILES)): $(PUBLIC_LIB_DIR)/%: | sqlite-ready
-	mkdir -p $(PUBLIC_LIB_DIR)
-	cp $(SQLITE_DIR)/lib/$* $@
+PLATFORM := phone
+include dependency-inputs.mk
 
 define thin_component_rule
 $(INTERMEDIATE)/thin/$1/%.a: $(PUBLIC_LIB_DIR)/%.a
@@ -186,7 +164,7 @@ $(PUBLIC_LIB_DIR)/libcjson.a: $(PREFIX)/lib/libcjson.a
 	mkdir -p $(PUBLIC_LIB_DIR)
 	cp $< $@
 
-$(PUBLIC_INCLUDE_DIR)/.stamp: AltivecCore.h | curl-ready sqlite-ready
+$(PUBLIC_INCLUDE_DIR)/.stamp: AltivecCore.h curl-ready sqlite-ready
 	mkdir -p $(PUBLIC_INCLUDE_DIR)
 	rm -rf $(PUBLIC_INCLUDE_DIR)/curl $(PUBLIC_INCLUDE_DIR)/openssl \
 	       $(PUBLIC_INCLUDE_DIR)/AltivecCore
@@ -199,7 +177,7 @@ $(PUBLIC_INCLUDE_DIR)/.stamp: AltivecCore.h | curl-ready sqlite-ready
 	cp AltivecCore.h $(PUBLIC_INCLUDE_DIR)/
 	mkdir -p $(PUBLIC_INCLUDE_DIR)/AltivecCore
 	cp $(PUBLIC_INCLUDE_DIR)/AltivecCore.h \
-	   $(PUBLIC_INCLUDE_DIR)/zlib.h \
+	   $(PUBLIC_INCLUDE_DIR)/zlib.h $(PUBLIC_INCLUDE_DIR)/zconf.h \
 	   $(PUBLIC_INCLUDE_DIR)/sqlite3.h \
 	   $(PUBLIC_INCLUDE_DIR)/cJSON.h \
 	   $(PUBLIC_INCLUDE_DIR)/cJSON_Utils.h \
@@ -208,7 +186,7 @@ $(PUBLIC_INCLUDE_DIR)/.stamp: AltivecCore.h | curl-ready sqlite-ready
 	   $(PUBLIC_INCLUDE_DIR)/AltivecCore/
 	touch $@
 
-verify-phone: $(PUBLIC_LIBS)
+verify-phone: $(PUBLIC_LIBS) $(PUBLIC_INCLUDE_DIR)/.stamp
 	@echo "--- Verifying Phone AltivecCore static libraries ---"
 	@printf '%s\n' \
 	  '#include <AltivecCore/AltivecCore.h>' \

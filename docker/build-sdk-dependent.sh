@@ -246,6 +246,8 @@ build_altivec_libraries() {
   (
     cd "$repo_root/libs/core"
     make all
+    make -f test-dependencies.mk PLATFORM=mac
+    make -f test-dependencies.mk PLATFORM=phone
     make prune-intermediates
   )
   rm -rf \

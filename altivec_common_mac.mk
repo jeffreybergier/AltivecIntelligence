@@ -76,7 +76,7 @@ ifeq ($(ALTIVECCORE_REQUIRED),1)
       MAC_LIBS  += -F$(ALTIVECCORE_DIR)/lib -framework AltivecCore
     else
       MAC_FLAGS += -I$(ALTIVECCORE_DIR)/include
-      MAC_LIBS  += -framework SystemConfiguration \
+      MAC_LIBS  += -framework CoreFoundation -framework SystemConfiguration \
                    $(ALTIVECCORE_DIR)/lib/libAltivecCore.a
     endif
   endif
@@ -264,6 +264,8 @@ $(BUNDLE): $(UNIVERSAL_BIN)
 		echo "  > embedding AltivecCore.framework" ; \
 		mkdir -p $@/Contents/Frameworks ; \
 		cp -RP $(ALTIVECCORE_FRAMEWORK) $@/Contents/Frameworks/ ; \
+	elif [ "$(ALTIVECCORE_REQUIRED)" = 1 ] && [ "$(ALTIVECCORE_LINKAGE)" = static ]; then \
+		cp $(ALTIVECCORE_DIR)/lib/cacert.pem $(wildcard $(ALTIVECCORE_DIR)/lib/AltivecCore-Licenses.txt) $@/Contents/Resources/ ; \
 	fi
 	@if [ "$(ALTIVECCOCOA_REQUIRED)" = "1" ] && [ "$(ALTIVECCOCOA_LINKAGE)" = "dynamic" ] && [ -d "$(ALTIVECCOCOA_FRAMEWORK)" ]; then \
 		echo "  > embedding AltivecCocoa.framework" ; \

@@ -331,6 +331,30 @@ the same folder).
 The runtime module layer follows the expensive toolchain layer, so subsequent
 module-only changes reuse the toolchain cache.
 
+### AltivecCore dependencies and upgrades
+
+**Rebuild applications against the matching headers and framework when upgrading
+from 2.0.12.** The move from OpenSSL 1.1.1 to 3.5 LTS changes exported symbols;
+do not replace the framework in a previously linked app. All six slices use the
+same OpenSSL, libcurl, SQLite and zlib versions. Keep the complete include tree:
+OpenSSL's `configuration.h` selects ABI settings per architecture. Use
+`AltivecCoreCertPath()` for `CURLOPT_CAINFO` on every new or reset handle.
+
+For engine maintainers, [libs/dependencies.mk](libs/dependencies.mk) pins the
+versions, dated CA bundle and SHA-256 digests. Update pins together, verifying
+against upstream releases. Never commit downloaded archives, extracted sources,
+SDKs or generated headers. Core builds verify even cached downloads under
+`libs/{libcurl,sqlite}/tarballs/`; application builds use the prebuilt libraries
+without downloading their sources. Redistribute `AltivecCore-Licenses.txt` with
+static builds. Mac frameworks include the notices in Resources.
+
+In the container with SDKs installed, run `make -C libs/core all`, then
+`make -C libs/core -f test-dependencies.mk PLATFORM=mac` and repeat with
+`PLATFORM=phone`. These link consumers; they do not run Apple binaries. On a
+compatible test system, run the appropriate signed static probe from a scratch
+directory with `cacert.pem https://example.com/` to exercise a relative CA path,
+TLS verification, DNS and SQLite. It creates `probe.db` in that directory.
+
 ## 🧩 Makefile Templates
 Use these thin templates in your app repo:
 - [`templates/Makefile.mac`](./templates/Makefile.mac)
