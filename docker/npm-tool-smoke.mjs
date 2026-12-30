@@ -98,7 +98,6 @@ async function smokePty(nodePty) {
 }
 
 const globalRoot = commandOutput('npm', ['root', '-g']);
-const kimiRoot = globalPackageRoot('@moonshot-ai/kimi-code', globalRoot);
 const piRoot = globalPackageRoot('@earendil-works/pi-coding-agent', globalRoot);
 const webcrackRoot = globalPackageRoot('webcrack', globalRoot);
 const wranglerRoot = globalPackageRoot('wrangler', globalRoot);
@@ -113,7 +112,7 @@ await check('Pi CLI', () => commandOutput('pi', ['--version']));
 await check('webcrack CLI', () => commandOutput('webcrack', ['--version']));
 
 await check('node-pty spawn', async () => {
-  await smokePty(requireFrom(kimiRoot, 'node-pty'));
+  await smokePty(require(globalPackageRoot('node-pty', globalRoot)));
 });
 
 await check('isolated-vm load', () => {

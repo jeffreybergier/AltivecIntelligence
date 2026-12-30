@@ -167,6 +167,7 @@ RUN curl $CURL_RETRY_FLAGS -o /tmp/npm.tgz \
 
 COPY --chmod=0644 docker/npm-tool-smoke.mjs /usr/local/lib/altivec/npm-tool-smoke.mjs
 
+# Keep PTY support independent of the CLI tools' private dependency trees.
 RUN npm install -g \
       --dangerously-allow-all-scripts \
       wrangler \
@@ -176,6 +177,7 @@ RUN npm install -g \
       @openai/codex \
       @earendil-works/pi-coding-agent \
       @moonshot-ai/kimi-code \
+      node-pty@1.1.0 \
       opencode-ai@latest \
       prettier \
       js-beautify \
