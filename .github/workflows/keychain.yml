@@ -1,7 +1,9 @@
 name: Keychain
 on:
   push:
-    paths: ['libs/cocoa/AIKeychainStore.*', 'libs/cocoa/tests/*keychain*', '.github/workflows/keychain.yml']
+    # GitHub skips path filters on tag pushes. Only test branch changes here.
+    branches: ['**']
+    paths: ['libs/cocoa/AIKeychainStore.*', 'libs/cocoa/tests/*keychain*']
   pull_request:
     paths: ['libs/cocoa/AIKeychainStore.*', 'libs/cocoa/tests/*keychain*', '.github/workflows/keychain.yml']
 permissions:
