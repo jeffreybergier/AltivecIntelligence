@@ -73,6 +73,9 @@ jobs:
       - name: Test AltivecCore dependency handling
         run: python3 -m unittest discover -s test -p 'test_core_dependencies.py' -v
 
+      - name: Test standalone SDL2 linkage
+        run: python3 -m unittest discover -s test -p 'test_sdl2.py' -v
+
       - name: Audit repository history for Apple build inputs
         env:
           ALTIVEC_SDK_CATALOG: ${{ github.workspace }}/share/altivec-sdk/catalog.json

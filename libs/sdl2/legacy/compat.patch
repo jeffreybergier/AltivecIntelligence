@@ -1,0 +1,127 @@
+--- src/video/cocoa/SDL_cocoakeyboard.m
++++ src/video/cocoa/SDL_cocoakeyboard.m
+@@ -428,4 +428,3 @@
+ {
+-#if defined(MAC_OS_X_VERSION_10_5)
+-    TISInputSourceRef key_layout;
++    KeyboardLayoutRef key_layout;
+     const void *chr_data;
+@@ -435,17 +434,13 @@
+
+-    /* See if the keymap needs to be updated */
+-    key_layout = TISCopyCurrentKeyboardLayoutInputSource();
+-    if (key_layout == data->key_layout) {
++    /* The 10.5 SDK declares TIS functions that are absent on Tiger. KL
++       returns borrowed layout data and is available on both 32-bit targets. */
++    if (KLGetCurrentKeyboardLayout(&key_layout) != noErr || !key_layout ||
++        key_layout == data->key_layout) {
+         return;
+     }
+-    data->key_layout = key_layout;
+-
++    data->key_layout = (void *)key_layout;
+     SDL_GetDefaultKeymap(keymap);
+-
+-    /* Try Unicode data first */
+-    CFDataRef uchrDataRef = TISGetInputSourceProperty(key_layout, kTISPropertyUnicodeKeyLayoutData);
+-    if (uchrDataRef)
+-        chr_data = CFDataGetBytePtr(uchrDataRef);
+-    else
+-        goto cleanup;
++    if (KLGetKeyboardLayoutProperty(key_layout, kKLuchrData, &chr_data) != noErr) {
++        chr_data = NULL;
++    }
+
+@@ -480,9 +475,4 @@
+         }
+-        SDL_SetKeymap(0, keymap, SDL_NUM_SCANCODES, send_event);
+-        return;
+-    }
+-
+-cleanup:
+-    CFRelease(key_layout);
+-#endif
++    }
++    SDL_SetKeymap(0, keymap, SDL_NUM_SCANCODES, send_event);
+ }
+--- src/video/cocoa/SDL_cocoamessagebox.m
++++ src/video/cocoa/SDL_cocoamessagebox.m
+@@ -24,3 +24,3 @@
+
+-#if defined(__APPLE__) && defined(__POWERPC__) && !defined(__APPLE_ALTIVEC__)
++#if defined(__ALTIVEC__) && !defined(__APPLE_ALTIVEC__)
+ #include <altivec.h>
+--- src/video/cocoa/SDL_cocoamouse.m
++++ src/video/cocoa/SDL_cocoamouse.m
+@@ -153,4 +153,6 @@
+     case SDL_SYSTEM_CURSOR_NO:
+-#if defined(MAC_OS_X_VERSION_10_5)
++#if MAC_OS_X_VERSION_MIN_REQUIRED >= 1060
+         nscursor = [NSCursor operationNotAllowedCursor];
++#else
++        nscursor = [NSCursor arrowCursor];
+ #endif
+--- src/video/cocoa/SDL_cocoaopengl.m
++++ src/video/cocoa/SDL_cocoaopengl.m
+@@ -369,3 +369,3 @@
+     NSOpenGLContext *nscontext;
+-    long value;
++    GLint value;
+     int status;
+@@ -396,3 +396,3 @@
+     NSOpenGLContext *nscontext;
+-    long value;
++    GLint value;
+     int status = 0;
+--- src/video/cocoa/SDL_cocoashape.m
++++ src/video/cocoa/SDL_cocoashape.m
+@@ -40,3 +40,6 @@
+ #if defined(MAC_OS_X_VERSION_10_5)
+-        [windata->nswindow setStyleMask:NSBorderlessWindowMask];
++        SEL setter = @selector(setStyleMask:);
++        void (*setMask)(id, SEL, NSUInteger) = (void (*)(id, SEL, NSUInteger))
++            [windata->nswindow methodForSelector:setter];
++        setMask(windata->nswindow, setter, NSBorderlessWindowMask);
+ #endif
+--- src/video/cocoa/SDL_cocoavideo.m
++++ src/video/cocoa/SDL_cocoavideo.m
+@@ -24,3 +24,3 @@
+
+-#if defined(__APPLE__) && defined(__POWERPC__) && !defined(__APPLE_ALTIVEC__)
++#if defined(__ALTIVEC__) && !defined(__APPLE_ALTIVEC__)
+ #include <altivec.h>
+--- src/video/cocoa/SDL_cocoawindow.h
++++ src/video/cocoa/SDL_cocoawindow.h
+@@ -95,2 +95,3 @@
+ -(void) scrollWheel:(NSEvent *) theEvent;
++#if MAC_OS_X_VERSION_MIN_REQUIRED >= 1060
+ -(void) touchesBeganWithEvent:(NSEvent *) theEvent;
+@@ -108,2 +109,3 @@
+ -(void) handleTouches:(cocoaTouchType)type withEvent:(NSEvent*) event;
++#endif
+
+--- src/video/cocoa/SDL_cocoawindow.m
++++ src/video/cocoa/SDL_cocoawindow.m
+@@ -98,3 +98,3 @@
+     @synchronized (contexts) {
+-#if defined(MAC_OS_X_VERSION_10_5)
++#if MAC_OS_X_VERSION_MIN_REQUIRED >= 1050
+         for (SDLOpenGLContext *context in contexts) {
+@@ -359,3 +359,3 @@
+     windows = [NSApp orderedWindows];
+-#if defined(MAC_OS_X_VERSION_10_5)
++#if MAC_OS_X_VERSION_MIN_REQUIRED >= 1050
+     for (NSWindow *win in windows) {
+@@ -825,2 +825,3 @@
+
++#if MAC_OS_X_VERSION_MIN_REQUIRED >= 1060
+ - (void)touchesBeganWithEvent:(NSEvent *) theEvent
+@@ -845,3 +846,2 @@
+
+-#if MAC_OS_X_VERSION_MIN_REQUIRED >= 1060
+ - (void)handleTouches:(cocoaTouchType)type withEvent:(NSEvent *)event
+@@ -1521,3 +1521,3 @@
+         NSArray *contexts = [[data->nscontexts copy] autorelease];
+-#if defined(MAC_OS_X_VERSION_10_5)
++#if MAC_OS_X_VERSION_MIN_REQUIRED >= 1050
+         for (SDLOpenGLContext *context in contexts) {

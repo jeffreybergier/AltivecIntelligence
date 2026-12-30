@@ -3,6 +3,27 @@ ALTIVECCORE_DIR ?= $(ALTIVEC_ROOT)/libs/core/build-$(if $(filter macOS,$(ALTIVEC
 ALTIVECCOCOA_DIR ?= $(ALTIVEC_ROOT)/libs/cocoa/build-$(if $(filter macOS,$(ALTIVEC_PLATFORM)),mac,phone)
 ALTIVECSQLITE_DIR ?= $(ALTIVEC_ROOT)/libs/cocoa-sqlite/build-$(if $(filter macOS,$(ALTIVEC_PLATFORM)),mac,phone)
 $(foreach p,$(PRODUCTS),$(if $($(p)_SQLITE),$(if $($(p)_CORE),,$(error $(p)_SQLITE requires explicit $(p)_CORE linkage))))
+ALTIVECSDL2_DIR ?= $(ALTIVEC_ROOT)/libs/sdl2/build-$(if $(filter macOS,$(ALTIVEC_PLATFORM)),mac,phone)
+ifeq ($(ALTIVEC_PLATFORM),macOS)
+sdl2_link := -framework Cocoa -framework Carbon -framework IOKit -framework OpenGL -lobjc
+else ifeq ($(ALTIVEC_PLATFORM),iOS)
+sdl2_link := -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore -framework OpenGLES -lobjc
+endif
+define sdl2_library
+ifneq ($(strip $($(1)_SDL2)),static)
+$$(error $(1)_SDL2 requires static linkage)
+endif
+$(1)_FLAGS += -I$(ALTIVECSDL2_DIR)/include -I$(ALTIVECSDL2_DIR)/include/SDL2
+$(1)_STATIC_LIBS += $(ALTIVECSDL2_DIR)/lib/libSDL2.a
+$(1)_LDFLAGS += $(or $(sdl2_link),$(error $(1)_SDL2 requires macOS or iOS))
+ifeq ($(ALTIVEC_PLATFORM),macOS)
+$(1)_LDFLAGS_x86_64 += -framework CoreVideo
+$(1)_LDFLAGS_arm64 += -framework CoreVideo
+endif
+$(1)_RESOURCES += $(if $(filter app,$($(1)_TYPE)),$(ALTIVECSDL2_DIR)/lib/SDL2-LICENSE.txt)
+endef
+$(foreach p,$(PRODUCTS),$(if $($(p)_SDL2),$(eval $(call sdl2_library,$(p)))))
+
 define engine_libraries
 $(1)_FLAGS += $(if $($(1)_SQLITE),-I$(ALTIVECSQLITE_DIR)/include) $(if $($(1)_CORE),-I$(ALTIVECCORE_DIR)/include) $(if $($(1)_COCOA),-I$(ALTIVECCOCOA_DIR)/include)
 $(1)_STATIC_LIBS += $(if $($(1)_SQLITE),$(ALTIVECSQLITE_DIR)/lib/libAltivecCocoaSQLite.a) $(if $(filter static,$($(1)_COCOA)),$(ALTIVECCOCOA_DIR)/lib/libAltivecCocoa.a) $(if $(filter static,$($(1)_CORE)),$(ALTIVECCORE_DIR)/lib/libAltivecCore.a)

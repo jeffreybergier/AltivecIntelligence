@@ -12,6 +12,8 @@
       "apps/SingleScreen/Resources/Info.plist",
       "apps/CURLmac/Resources/Info.plist",
       "apps/CURLphone/Resources/Info.plist",
+      "apps/SDLHello/Info-mac.plist",
+      "apps/SDLHello/Info-phone.plist",
       "libs/core/Resources/Info-mac.plist",
       "libs/cocoa/Resources/Info-mac.plist"
     ]
@@ -131,6 +133,40 @@
         {
           "path": "libs/cocoa-sqlite/build-release/AltivecCocoaSQLite-iOS-static.zip",
           "asset_name": "AltivecCocoaSQLite-{version}-iOS-static.zip"
+        }
+      ]
+    },
+    {
+      "name": "AltivecSDL2",
+      "workdir": "libs/sdl2",
+      "build": [{ "shell": "make package" }],
+      "artifacts": [
+        {
+          "path": "libs/sdl2/build-release/AltivecSDL2-macOS-static.zip",
+          "asset_name": "AltivecSDL2-{version}-macOS-static.zip"
+        },
+        {
+          "path": "libs/sdl2/build-release/AltivecSDL2-iOS-static.zip",
+          "asset_name": "AltivecSDL2-{version}-iOS-static.zip"
+        }
+      ]
+    },
+    {
+      "name": "SDLHello",
+      "workdir": "apps/SDLHello",
+      "build": [
+        { "shell": "make clean-all" },
+        { "shell": "ALTIVEC_ROOT=\"$ALTIVEC_RELEASE_PREBUILT_ROOT\" make release PLATFORM=mac" },
+        { "shell": "ALTIVEC_ROOT=\"$ALTIVEC_RELEASE_PREBUILT_ROOT\" make release PLATFORM=phone" }
+      ],
+      "artifacts": [
+        {
+          "path": "apps/SDLHello/build/macOS/release/SDLHello/SDLHello.zip",
+          "asset_name": "SDLHello-{version}.zip"
+        },
+        {
+          "path": "apps/SDLHello/build/iOS/release/SDLHello/SDLHello.ipa",
+          "asset_name": "SDLHello-{version}.ipa"
         }
       ]
     },

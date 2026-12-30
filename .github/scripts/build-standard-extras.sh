@@ -29,6 +29,8 @@ readonly dist_dir="${repository_root}/build/release/artifacts"
 for path in \
   libs/core/build-mac/lib/AltivecCore.framework \
   libs/core/build-phone/lib/libAltivecCore.a \
+  libs/sdl2/build-mac/lib/libSDL2.a \
+  libs/sdl2/build-phone/lib/libSDL2.a \
   libs/cocoa/build-mac/lib/AltivecCocoa.framework \
   libs/cocoa/build-phone/lib/libAltivecCocoa.a \
   libs/cocoa-sqlite/build-mac/lib/libAltivecCocoaSQLite.a \
@@ -48,6 +50,8 @@ readonly targets=(
   AltivecCore
   AltivecCocoa
   AltivecCocoaSQLite
+  AltivecSDL2
+  SDLHello
   SingleWindow
   SingleScreen
   CURLmac
@@ -115,6 +119,10 @@ readonly expected_assets=(
   "AltivecCocoa-${RELEASE_VERSION}-iOS-static.zip"
   "AltivecCocoaSQLite-${RELEASE_VERSION}-macOS-static.zip"
   "AltivecCocoaSQLite-${RELEASE_VERSION}-iOS-static.zip"
+  "AltivecSDL2-${RELEASE_VERSION}-macOS-static.zip"
+  "AltivecSDL2-${RELEASE_VERSION}-iOS-static.zip"
+  "SDLHello-${RELEASE_VERSION}.zip"
+  "SDLHello-${RELEASE_VERSION}.ipa"
   "SingleWindow-${RELEASE_VERSION}.zip"
   "SingleScreen-${RELEASE_VERSION}.ipa"
   "CURLmac-${RELEASE_VERSION}.zip"

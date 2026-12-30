@@ -1,0 +1,9 @@
+--- src/video/cocoa/SDL_cocoaevents.m
++++ src/video/cocoa/SDL_cocoaevents.m
+@@ -297,3 +297,5 @@
+     SDL_bool background_app_default = SDL_FALSE;
+-    if (@available(macOS 14.0, *)) {
++    NSProcessInfo *process = [NSProcessInfo processInfo];
++    if ([process respondsToSelector:@selector(isOperatingSystemAtLeastVersion:)] &&
++        [process isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){14, 0, 0}]) {
+         background_app_default = SDL_TRUE;  /* by default, don't explicitly activate the dock and then us again to force to foreground */

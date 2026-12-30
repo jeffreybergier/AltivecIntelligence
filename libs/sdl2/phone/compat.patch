@@ -1,0 +1,279 @@
+--- src/misc/ios/SDL_sysurl.m
++++ src/misc/ios/SDL_sysurl.m
+@@ -33,5 +33,8 @@
+         }
++#ifdef __IPHONE_10_0
+         if (@available(iOS 10.0, tvOS 10.0, *)) {
+             [[UIApplication sharedApplication] openURL:nsurl options:@{} completionHandler:^(BOOL success) {}];
+-        } else {
++        } else
++#endif
++        {
+             #ifndef SDL_PLATFORM_VISIONOS   /* Fallback is never available in any version of VisionOS (but correct API always is). */
+--- src/video/uikit/SDL_uikitappdelegate.m
++++ src/video/uikit/SDL_uikitappdelegate.m
+@@ -36,3 +36,3 @@
+ #if !TARGET_OS_TV
+-#include <AvailabilityVersions.h>
++#include <Availability.h>
+
+@@ -197,2 +197,3 @@
+
++    BOOL atleastiOS8 = UIKit_IsSystemVersionAtLeast(8.0);
+     screenname = nibNameOrNil;
+@@ -201,5 +202,5 @@
+     /* A launch screen may not exist. Fall back to launch images in that case. */
+-    if (screenname) {
++    if (screenname && atleastiOS8) {
+         @try {
+-            self.view = [bundle loadNibNamed:screenname owner:self options:nil][0];
++            self.view = [[bundle loadNibNamed:screenname owner:self options:nil] objectAtIndex:0];
+         }
+@@ -238,4 +239,4 @@
+ #endif
+-                NSString *minversion = dict[@"UILaunchImageMinimumOSVersion"];
+-                NSString *sizestring = dict[@"UILaunchImageSize"];
++                NSString *minversion = [dict objectForKey:@"UILaunchImageMinimumOSVersion"];
++                NSString *sizestring = [dict objectForKey:@"UILaunchImageSize"];
+
+@@ -256,3 +257,3 @@
+                 orientmask = UIInterfaceOrientationMaskPortrait | UIInterfaceOrientationMaskPortraitUpsideDown;
+-                orientstring = dict[@"UILaunchImageOrientation"];
++                orientstring = [dict objectForKey:@"UILaunchImageOrientation"];
+
+@@ -276,3 +277,3 @@
+
+-                imagename = dict[@"UILaunchImageName"];
++                imagename = [dict objectForKey:@"UILaunchImageName"];
+             }
+@@ -302,5 +303,5 @@
+ #if !TARGET_OS_TV
+-            /* Bugs observed / workaround tested in iOS 8.3. */
++            /* Bugs observed / workaround tested in iOS 8.3, 7.1, and 6.1. */
+             if (UIInterfaceOrientationIsLandscape(curorient)) {
+-                if (image.size.width < image.size.height) {
++                if (atleastiOS8 && image.size.width < image.size.height) {
+                     /* On iOS 8, portrait launch images displayed in forced-
+@@ -314,2 +315,11 @@
+                     }
++                } else if (!atleastiOS8 && image.size.width > image.size.height) {
++                    /* On iOS 7 and below, landscape launch images displayed in
++                     * landscape mode (e.g. landscape iPad launch images) need
++                     * to be rotated to display in the expected orientation. */
++                    if (curorient == UIInterfaceOrientationLandscapeLeft) {
++                        imageorient = UIImageOrientationLeft;
++                    } else if (curorient == UIInterfaceOrientationLandscapeRight) {
++                        imageorient = UIImageOrientationRight;
++                    }
+                 }
+@@ -430,3 +440,3 @@
+
+-    if (screenname) {
++    if (screenname && UIKit_IsSystemVersionAtLeast(8.0)) {
+         @try {
+@@ -436,3 +446,3 @@
+             UIStoryboard *storyboard = [UIStoryboard storyboardWithName:screenname bundle:bundle];
+-            __auto_type storyboardVc = [storyboard instantiateInitialViewController];
++            UIViewController *storyboardVc = [storyboard instantiateInitialViewController];
+             vc = [[SDLLaunchStoryboardViewController alloc] initWithStoryboardViewController:storyboardVc];
+--- src/video/uikit/SDL_uikitmessagebox.m
++++ src/video/uikit/SDL_uikitmessagebox.m
+@@ -52,2 +52,15 @@
+
++@interface SDLAlertListener : NSObject <UIAlertViewDelegate> {
++@public
++    int index_;
++}
++@end
++
++@implementation SDLAlertListener
++- (void)alertView:(UIAlertView *)alert didDismissWithButtonIndex:(NSInteger)index;
++{
++    index_ = (int)index;
++}
++@end
++
+ static BOOL UIKit_ShowMessageBoxAlertController(const SDL_MessageBoxData *messageboxdata, int *buttonid)
+@@ -61,3 +74,14 @@
+     if (![UIAlertController class]) {
+-        return NO;
++        SDLAlertListener *listener = [SDLAlertListener new];
++        UIAlertView *legacy = [[UIAlertView alloc] initWithTitle:@(messageboxdata->title)
++            message:@(messageboxdata->message) delegate:listener cancelButtonTitle:nil otherButtonTitles:nil];
++        for (i = 0; i < messageboxdata->numbuttons; ++i) {
++            [legacy addButtonWithTitle:@(messageboxdata->buttons[i].text)];
++        }
++        [legacy show];
++        UIKit_WaitUntilMessageBoxClosed(messageboxdata, &listener->index_);
++        legacy.delegate = nil;
++        i = listener->index_;
++        *buttonid = i >= 0 && i < messageboxdata->numbuttons ? messageboxdata->buttons[i].buttonid : -1;
++        return YES;
+     }
+@@ -90,2 +114,3 @@
+
++#ifdef __IPHONE_9_0
+         if (sdlButton->flags & SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT) {
+@@ -93,2 +118,3 @@
+         }
++#endif
+     }
+--- src/video/uikit/SDL_uikitmodes.m
++++ src/video/uikit/SDL_uikitmodes.m
+@@ -147,3 +147,3 @@
+             [NSString stringWithCString:systemInfo.machine encoding:NSUTF8StringEncoding];
+-        foundDPI = devices[deviceName];
++        foundDPI = [devices objectForKey:deviceName];
+         if (foundDPI) {
+@@ -155,3 +155,7 @@
+              */
++    #if __IPHONE_OS_VERSION_MIN_REQUIRED >= 80000
+             float scale = (float)screen.nativeScale;
++    #else
++            float scale = (float)screen.scale;
++    #endif
+             float defaultDPI;
+@@ -489,2 +493,8 @@
+         }
++
++#if !TARGET_OS_TV && __IPHONE_OS_VERSION_MIN_REQUIRED < __IPHONE_7_0
++        if (!UIKit_IsSystemVersionAtLeast(7.0)) {
++            frame = [data.uiscreen applicationFrame];
++        }
++#endif
+
+--- src/video/uikit/SDL_uikitopengles.m
++++ src/video/uikit/SDL_uikitopengles.m
+@@ -147,4 +147,5 @@
+
+-        /* iOS currently doesn't support GLES >3.0. */
+-        if (major > 3 || (major == 3 && minor > 0)) {
++        /* iOS currently doesn't support GLES >3.0. iOS 6 also only supports up
++         * to GLES 2.0. */
++        if (major > 3 || (major == 3 && (minor > 0 || !UIKit_IsSystemVersionAtLeast(7.0)))) {
+             SDL_SetError("OpenGL ES %d.%d context could not be created", major, minor);
+@@ -154,2 +155,7 @@
+         if (_this->gl_config.multisamplebuffers > 0) {
++            /* This backend resolves MSAA with ES3-only entry points. */
++            if (major < 3) {
++                SDL_SetError("Multisampling requires OpenGL ES 3");
++                return NULL;
++            }
+             samples = _this->gl_config.multisamplesamples;
+@@ -166,3 +172,7 @@
+              * dimensions of the screen rather than the dimensions in points. */
+-            scale = data.uiwindow.screen.nativeScale;
++            if ([data.uiwindow.screen respondsToSelector:@selector(nativeScale)]) {
++                scale = data.uiwindow.screen.nativeScale;
++            } else {
++                scale = data.uiwindow.screen.scale;
++            }
+         }
+--- src/video/uikit/SDL_uikitopenglview.m
++++ src/video/uikit/SDL_uikitopenglview.m
+@@ -96,4 +96,10 @@
+         if (sRGB) {
+-            colorFormat = kEAGLColorFormatSRGBA8;
+-            colorBufferFormat = GL_SRGB8_ALPHA8;
++            /* sRGB EAGL drawable support was added in iOS 7. */
++            if (UIKit_IsSystemVersionAtLeast(7.0)) {
++                colorFormat = kEAGLColorFormatSRGBA8;
++                colorBufferFormat = GL_SRGB8_ALPHA8;
++            } else {
++                SDL_SetError("sRGB drawables are not supported.");
++                return nil;
++            }
+         } else if (rBits >= 8 || gBits >= 8 || bBits >= 8 || aBits > 0) {
+--- src/video/uikit/SDL_uikitvideo.m
++++ src/video/uikit/SDL_uikitvideo.m
+@@ -213,2 +213,11 @@
+
++#if !TARGET_OS_TV && (__IPHONE_OS_VERSION_MIN_REQUIRED < __IPHONE_7_0)
++    BOOL hasiOS7 = UIKit_IsSystemVersionAtLeast(7.0);
++
++    /* The view should always show behind the status bar in iOS 7+. */
++    if (!hasiOS7 && !(window->flags & (SDL_WINDOW_BORDERLESS|SDL_WINDOW_FULLSCREEN))) {
++        frame = screen.applicationFrame;
++    }
++#endif
++
+ #if !TARGET_OS_TV
+--- src/video/uikit/SDL_uikitviewcontroller.m
++++ src/video/uikit/SDL_uikitviewcontroller.m
+@@ -57,2 +57,3 @@
+ #pragma clang diagnostic ignored "-Wunguarded-availability-new"
++#ifdef __IPHONE_11_0
+         if ([viewcontroller respondsToSelector:@selector(setNeedsUpdateOfHomeIndicatorAutoHidden)]) {
+@@ -61,2 +62,3 @@
+         }
++#endif
+ #pragma clang diagnostic pop
+@@ -125,2 +127,3 @@
+          */
++#ifdef __IPHONE_15_0
+         if (@available(iOS 15.0, tvOS 15.0, *)) {
+@@ -134,2 +137,3 @@
+         }
++#endif
+     }
+@@ -239,2 +243,9 @@
+ }
++
++#if __IPHONE_OS_VERSION_MIN_REQUIRED < __IPHONE_7_0
++- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orient
++{
++    return (UIKit_GetSupportedOrientations(window) & (1 << orient)) != 0;
++}
++#endif
+
+@@ -336,2 +347,5 @@
+ {
++    if (![UIKeyCommand class]) {
++        return nil;
++    }
+     NSMutableArray *commands = [[NSMutableArray alloc] init];
+@@ -378,2 +392,4 @@
+
++/* willRotateToInterfaceOrientation and didRotateFromInterfaceOrientation are deprecated in iOS 8+ in favor of viewWillTransitionToSize */
++#if TARGET_OS_TV || __IPHONE_OS_VERSION_MIN_REQUIRED >= 80000
+ - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
+@@ -387,2 +403,13 @@
+ }
++#else
++- (void)willRotateToInterfaceOrientation:(UIInterfaceOrientation)toInterfaceOrientation duration:(NSTimeInterval)duration {
++    [super willRotateToInterfaceOrientation:toInterfaceOrientation duration:duration];
++    rotatingOrientation = YES;
++}
++
++- (void)didRotateFromInterfaceOrientation:(UIInterfaceOrientation)fromInterfaceOrientation {
++    [super didRotateFromInterfaceOrientation:fromInterfaceOrientation];
++    rotatingOrientation = NO;
++}
++#endif /* TARGET_OS_TV || __IPHONE_OS_VERSION_MIN_REQUIRED >= 80000 */
+
+@@ -449,3 +476,3 @@
+ #if !TARGET_OS_TV
+-    kbrect = [[notification userInfo][UIKeyboardFrameEndUserInfoKey] CGRectValue];
++    kbrect = [[[notification userInfo] objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
+
+--- src/video/uikit/SDL_uikitwindow.m
++++ src/video/uikit/SDL_uikitwindow.m
+@@ -280,3 +280,6 @@
+
+-        [viewcontroller setNeedsStatusBarAppearanceUpdate];
++        /* iOS 7+ won't update the status bar until we tell it to. */
++        if ([viewcontroller respondsToSelector:@selector(setNeedsStatusBarAppearanceUpdate)]) {
++            [viewcontroller setNeedsStatusBarAppearanceUpdate];
++        }
+     }
+@@ -369,3 +372,4 @@
+     if (window->flags & SDL_WINDOW_ALLOW_HIGHDPI) {
+-        scale = windata.uiwindow.screen.nativeScale;
++        UIScreen *screen = windata.uiwindow.screen;
++        scale = [screen respondsToSelector:@selector(nativeScale)] ? screen.nativeScale : screen.scale;
+     }
+@@ -431,3 +435,3 @@
+             validOrientations = [app.delegate application:app supportedInterfaceOrientationsForWindow:data.uiwindow];
+-        } else {
++        } else if ([app respondsToSelector:@selector(supportedInterfaceOrientationsForWindow:)]) {
+             validOrientations = [app supportedInterfaceOrientationsForWindow:data.uiwindow];

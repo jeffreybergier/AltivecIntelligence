@@ -286,6 +286,11 @@ docker compose run --rm altivec \
 ```
 
 Swap `CURLmac` for `SingleWindow` to build the simpler, non-networking sample.
+For a cross-platform C sample, [SDLHello](./docs/sdl2.md) draws a pixel Mac
+that winks on click or tap. `MyApp_SDL2 = static` opts into the separate SDL2
+video/input library without linking AltivecCore. The initial profile does not
+include native audio or hardware controllers.
+
 Each tagged release also carries AltivecCore/AltivecCocoa packages, the optional
 iOS armv7 `AltivecToolchain` `.deb`, and `SHA256SUMS`. No arm64 device-toolchain
 package is currently built.

@@ -47,7 +47,8 @@ class ContainerInputs(unittest.TestCase):
             runtime = stage / 'altivec'
             self.assertTrue((runtime / 'LICENSE').is_file(),
                             'Library packaging requires LICENSE before the SDK build')
-            for app in ('SingleWindow', 'SingleScreen', 'CURLmac', 'CURLphone'):
+            self.assertTrue((runtime / 'libs/sdl2/phone/compat.patch').is_file())
+            for app in ('SingleWindow', 'SingleScreen', 'CURLmac', 'CURLphone', 'SDLHello'):
                 with self.subTest(app=app):
                     result = subprocess.run(
                         ['make', '--no-print-directory', '-C', str(runtime / 'apps' / app),

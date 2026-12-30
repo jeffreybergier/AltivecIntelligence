@@ -1,4 +1,4 @@
-# Pinned AltivecCore inputs. Downloads live in ignored, BuildKit-mounted caches.
+# Pinned library inputs. Downloads live in ignored, BuildKit-mounted caches.
 # Keep URLs versioned: the same digest is required for every mirror and cache hit.
 OPENSSL_VER := 3.5.10
 OPENSSL_SHA256 := 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
@@ -6,6 +6,11 @@ CURL_VER := 8.24.0
 CURL_SHA256 := 879678355aba249bff88332d297dae28c606dbd435720faa52d166c2abf15ef4
 ZLIB_VER := 1.2.13
 ZLIB_SHA256 := b3a24de97a8fdbc835b9833169501030b8977031bcb54b3b3ac13740f846ab30
+SDL2_VER := 2.32.10
+SDL2_SHA256 := 5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
+SDL2_COCOA_VER := 2.0.3
+SDL2_COCOA_SHA256 := a5a69a6abf80bcce713fa873607735fe712f44276a7f048d60a61bb2f6b3c90c
+SDL2_PORTS_REV := d467791ea03f4a990e274ed49f24e0f8ee6c9b45
 SQLITE_VER := 3550000
 SQLITE_YEAR := 2026
 SQLITE_SHA256 := c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782

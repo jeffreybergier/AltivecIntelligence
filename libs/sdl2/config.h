@@ -1,0 +1,25 @@
+
+/* Altivec static video/input profile, appended to the public SDL_config.h. */
+#ifndef ALTIVEC_SDL2_CONFIG
+#define ALTIVEC_SDL2_CONFIG
+#undef SDL_AUDIO_DRIVER_COREAUDIO
+#undef SDL_AUDIO_DRIVER_DISK
+#undef SDL_JOYSTICK_IOKIT
+#undef SDL_JOYSTICK_HIDAPI
+#undef SDL_JOYSTICK_MFI
+#undef SDL_HAPTIC_IOKIT
+#undef SDL_SENSOR_COREMOTION
+#define SDL_HIDAPI_DISABLED 1
+#define SDL_HAPTIC_DUMMY 1
+#define SDL_SENSOR_DUMMY 1
+#undef SDL_VIDEO_METAL
+#undef SDL_VIDEO_RENDER_METAL
+#undef SDL_VIDEO_VULKAN
+#ifdef __MACOSX__
+#undef SDL_VIDEO_OPENGL_GLX
+#undef SDL_VIDEO_OPENGL_EGL
+#undef SDL_VIDEO_OPENGL_ES2
+#undef SDL_VIDEO_RENDER_OGL_ES2
+#undef SDL_ALTIVEC_BLITTERS
+#endif
+#endif

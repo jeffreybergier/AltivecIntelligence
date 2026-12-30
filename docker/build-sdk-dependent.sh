@@ -256,6 +256,10 @@ build_altivec_libraries() {
     "$repo_root/libs/sqlite/build-mac" \
     "$repo_root/libs/sqlite/build-phone"
 
+  section 'Building standalone SDL2'
+  make -C "$repo_root/libs/sdl2" -j"$jobs" all
+  make -C "$repo_root/libs/sdl2" prune-intermediates
+
   section 'Building AltivecCocoaSQLite'
   ( cd "$repo_root/libs/cocoa-sqlite"; make all )
 
@@ -290,6 +294,8 @@ smoke_runtime() {
     make -C "$repo_root/apps/$app" -n release ALTIVEC_ROOT="$repo_root" \
       >/dev/null
   done
+  bash "$repo_root/libs/sdl2/test.sh"
+  make -C "$repo_root/apps/SDLHello" clean-all ALTIVEC_ROOT="$repo_root"
   make -C "$repo_root/apps/SingleScreen" release ALTIVEC_ROOT="$repo_root"
   binary="$repo_root/apps/SingleScreen/build/iOS/release/SingleScreen/SingleScreen.app/SingleScreen"
   "$modern_target/bin/lipo" "$binary" -verify_arch armv7 arm64

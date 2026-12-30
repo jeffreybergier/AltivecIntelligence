@@ -36,6 +36,10 @@ readonly expected_assets=(
   "AltivecCocoa-${release_version}-iOS-static.zip"
   "AltivecCocoaSQLite-${release_version}-macOS-static.zip"
   "AltivecCocoaSQLite-${release_version}-iOS-static.zip"
+  "AltivecSDL2-${release_version}-macOS-static.zip"
+  "AltivecSDL2-${release_version}-iOS-static.zip"
+  "SDLHello-${release_version}.zip"
+  "SDLHello-${release_version}.ipa"
   "SingleWindow-${release_version}.zip"
   "SingleScreen-${release_version}.ipa"
   "CURLmac-${release_version}.zip"
@@ -63,7 +67,8 @@ done < <(find "$dist_dir" -maxdepth 1 -type f -print0)
 [[ "$actual_count" -eq "${#expected_assets[@]}" ]] ||
   die "expected ${#expected_assets[@]} assets, found ${actual_count}"
 
-for asset in "${expected_assets[@]:0:8}"; do
+for asset in "${expected_assets[@]}"; do
+  [[ "$asset" == *.deb ]] && continue
   unzip -tq "${dist_dir}/${asset}" >/dev/null ||
     die "release ZIP is corrupt: ${asset}"
 done

@@ -152,6 +152,10 @@ source, compiler, SDK, flags and dependency changes. `CORE=static|dynamic` and
 static linkage. App fonts/licenses, certificates and dynamic frameworks are
 staged automatically when selected.
 
+`MyApp_SDL2 = static` selects the standalone [SDL2 video/input profile](sdl2.md)
+on either Apple platform. It adds the headers, universal static archive, system
+frameworks and app license resource. It does not require CORE or COCOA.
+
 ## Generated inputs, resources and signing
 
 | Product input | Meaning |
