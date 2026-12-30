@@ -3,9 +3,9 @@
 ## AI Questions
 
 ### Do I have to use AI?
-No, the AI container is built on top of the build system container. So you can
-just use the build system container called `altivec` and not use any AI. See
-the quick start guide for commands on how to use it without AI.
+No. The `altivec` service runs build commands. Version 3 no longer bundles
+coding assistants. See the [migration guide](container-v3.md) for changes
+from the previous image.
 
 ### I have moral and/or ethical objections to using LLM technology
 Then please don't use it. See the quick start guide for commands on how to use it 
@@ -23,24 +23,16 @@ I really think having a software development background helps with guiding the A
 That said, I want you to try. Even if the code is not good, if the app works
 for you, then it works for you and you should feel extremely accomplished.
 
-### I want to use a different AI
-Altivec-Intelligence already has many AI CLI's built into it, but you can add
-your own, just tell a supported AI to read the compose file and update it to
-install your preferred tool at launch.
+### Can I use my own assistant?
+Yes. Run it on the host, point it at the project instructions, and ask it to
+run builds with `docker compose run --rm altivec "make"`.
 
 ## Safety Questions
 
-### Why did you include AI in the Container?
-I don't like installing developer tools (aside from Xcode) on my Mac. So whether
-I am working with NPM, Ruby, Python, etc, I always containerize the development
-environment so I do not have to remember how I set up my Mac to build and run
-the app. For this reason, I also do that with AI. I always run the AI CLI in a 
-container so it does not have access to my personal files and data.
-
-### Is it safe to run this AI tool?
-Yes, the environment is containerized within Docker. The AI only has access to
-the files within the container and the specific repository you are working in.
-It cannot access your personal files on your host machine.
+### Which files can a build access?
+The default Compose configuration gives the build write access to the project
+and the dedicated `~/.altivec` home. Review mounts and build scripts before
+running them. Docker does not restrict a host-side assistant's permissions.
 
 ### What about SSH access?
 The container's home directory is the `~/.altivec` folder on your host (mounted
@@ -49,8 +41,8 @@ the container has no keys unless you provide them. To enable it — for example 
 use the [manual deployment recipes](deployment.md) with real hardware — place
 your keys in
 `~/.altivec/.ssh/` on the host, where they appear as `/root/.ssh` inside the
-container. Note that once keys are present, the AI can theoretically access any
-system those keys have access to. **Use this feature with caution.**
+container. Any process in the container can use those keys. Only expose them
+to trusted builds.
 
 ## Objective-C Questions
 

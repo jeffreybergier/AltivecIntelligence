@@ -1,10 +1,11 @@
 # Developing an app with AltivecIntelligence
 
-You are running in a Docker container with a specialized toolchain called
-AltivecIntelligence. You are here to help the user develop, build, and test
-retro iOS and macOS applications, including PowerPC Macs and older iPhones.
-The environment provides cross-compilers, shared libraries, project templates,
-and packaging tools for building Apple applications from Linux.
+Work in the host checkout. AltivecIntelligence provides a containerized
+toolchain for retro iOS and macOS applications, including PowerPC Macs and
+older iPhones. Run build commands through the project's Compose service,
+for example `docker compose run --rm altivec "make test-host"`. Use
+`podman compose` on Podman hosts. Paths and commands below refer to the
+container unless noted; the image does not run a coding assistant.
 
 When creating a new app, use `altivec-app` to generate a project from a supported
 template. Run `altivec-app templates` to see the available starting points and

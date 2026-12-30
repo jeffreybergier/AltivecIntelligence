@@ -2,15 +2,15 @@
 
 This file is for work on the AltivecIntelligence repository: its build engine,
 CLIs, shared libraries, templates, and container image. App-project defaults
-live in `templates/AGENTS.md`; the chooser copies that file into a user's working
-directory only when no `AGENTS.md` entry exists. Do not copy this maintainer guide
-into app projects. Existing project instructions are never refreshed automatically.
+live in `templates/AGENTS.md`; `altivec-app new` creates project-specific
+instructions referencing those defaults. Do not copy this maintainer guide into
+app projects. Existing project instructions are never refreshed automatically.
 
 ## Repository map
 
 - `altivec_common_*.mk` and `make/`: shared compilation, product graphs,
   resources, signing, packaging, and output management.
-- `bin/`: SDK discovery/installation, chooser, and source-checkout CLI entries.
+- `bin/`: SDK discovery/installation and source-checkout CLI entries.
 - `packages/altivec-app/`: dependency-free Node project generator and offline
   templates. `packages/altivec-release/`: local-first release CLI.
 - `libs/core/`: bundled C dependencies and AltivecCore packaging.
@@ -92,12 +92,12 @@ that can be removed. Count shared code and remaining adapters against deletions;
 tests are separate. Coordinate incompatible API changes with consumers, update
 headers/packaging/docs, and test fallbacks on the oldest available runtime.
 
-## Templates and chooser
+## Templates and project guidance
 
 Edit `templates/AGENTS.md` for app defaults. Keep generated project guidance in
-`packages/altivec-app/lib/generate.cjs` consistent with it. Preserve the chooser's
-exclusive-copy behavior for existing files, directories, and symlinks.
-The Containerfile already copies `templates/` into `/altivec/templates/`.
+`packages/altivec-app/lib/generate.cjs` consistent with it. Assistants run on
+the host. Use Compose to run builds, not to install agents or change project
+instructions. The image ships `templates/` under `/altivec/templates/`.
 
 Update both `templates/compose.yml` and its packaged copy together. The native
 shell generator consumes `packages/altivec-app/templates/ios-device`; keep its
@@ -110,7 +110,7 @@ updating templates. Keep artwork files and matching plist declarations together.
 Choose checks for the changed subsystem; inspect CI and local Makefiles for
 additional required coverage:
 
-- Chooser: `node --test test/altivec-chooser.test.cjs`.
+- Container: `python3 -m unittest discover -s test -p 'test_container_inputs.py'`.
 - Generator: `node --test test/altivec-app.test.cjs` (includes package smoke).
 - Release CLI: `node --test test/altivec-release.test.cjs`; migration fixtures
   require Python/PyYAML, normal CLI use does not.

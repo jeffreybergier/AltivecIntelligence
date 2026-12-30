@@ -58,7 +58,6 @@ jobs:
         run: |
           docker run --rm \
             --entrypoint /bin/bash \
-            -e IS_SANDBOX=1 \
             -v "${{ github.workspace }}:/repo/user" \
             -w /repo/user \
             "$BUILD_IMAGE" \

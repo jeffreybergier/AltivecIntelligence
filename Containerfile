@@ -36,9 +36,6 @@ RUN apt-get update && apt-get install -y \
     liblzma-dev \
     libbz2-dev \
     uuid-dev \
-    # --- Headless browser runtime ---
-    libnspr4 \
-    libnss3 \
     # --- Build systems / scripting ---
     bc \
     cmake \
@@ -137,7 +134,7 @@ ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/altivec/
     LD=/usr/bin/ld \
     AR=/usr/bin/ar
 
-# 7. Node.js 24 LTS (matches wrangler's supported runtime). Pin and verify the
+# Node.js 24 LTS for the Altivec CLIs and project scripts. Pin and verify the
 # NodeSource package itself: repository metadata signatures occasionally fail
 # under Docker Desktop even though the package and its checksums are valid.
 ARG TARGETARCH
@@ -154,88 +151,15 @@ RUN case "${TARGETARCH}" in \
     && rm -f /tmp/nodejs.deb \
     && rm -rf /var/lib/apt/lists/*
 
-# 8a. Pin npm independently of the NodeSource package, then install globals
+# Pin npm independently of NodeSource. Install only the verified tarball;
+# projects manage their own dependencies. Do not retain the installer cache.
 RUN curl $CURL_RETRY_FLAGS -o /tmp/npm.tgz \
       https://registry.npmjs.org/npm/-/npm-12.0.2.tgz \
-    && mkdir -p /tmp/npm-install \
-    && tar xzf /tmp/npm.tgz -C /tmp/npm-install \
-    && node /tmp/npm-install/package/bin/npm-cli.js install -g npm@12.0.2 \
-    && rm -rf /tmp/npm.tgz /tmp/npm-install
-
-# This development image intentionally installs the latest CLI releases, so
-# allow their install-time lifecycle scripts and verify the results below.
-
-COPY --chmod=0644 docker/npm-tool-smoke.mjs /usr/local/lib/altivec/npm-tool-smoke.mjs
-
-# Keep PTY support independent of the CLI tools' private dependency trees.
-RUN npm install -g \
-      --dangerously-allow-all-scripts \
-      wrangler \
-      jsdom \
-      qrcode-terminal \
-      @anthropic-ai/claude-code \
-      @openai/codex \
-      @earendil-works/pi-coding-agent \
-      @moonshot-ai/kimi-code \
-      node-pty@1.1.0 \
-      opencode-ai@latest \
-      prettier \
-      js-beautify \
-      webcrack
-
-RUN node /usr/local/lib/altivec/npm-tool-smoke.mjs
-
-# 8b. Headless browser testing and MCP browser control. Keep Playwright in a
-#     separate layer so updating it does not reinstall every global npm tool.
-ARG PLAYWRIGHT_VERSION=1.62.1
-ARG PLAYWRIGHT_MCP_VERSION=0.0.78
-ENV NODE_PATH=/usr/lib/node_modules \
-    PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers \
-    PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/local/bin/playwright-chromium \
-    PLAYWRIGHT_MCP_HEADLESS=true \
-    PLAYWRIGHT_MCP_ISOLATED=true \
-    PLAYWRIGHT_MCP_NO_SANDBOX=true \
-    PLAYWRIGHT_MCP_OUTPUT_DIR=/cache/playwright-mcp
-
-RUN npm install -g \
-      --dangerously-allow-all-scripts \
-      "@playwright/test@${PLAYWRIGHT_VERSION}" \
-      "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}"
-
-# Install only Chromium, rather than Playwright's full three-browser matrix.
-# MCP follows its own Playwright prerelease, so point it at the stable test
-# runner's managed Chromium instead of downloading a duplicate revision.
-# The image runs as root, which requires Chromium's sandbox to be disabled;
-# MCP remains headless and uses an isolated in-memory profile by default.
-RUN set -eux; \
-    playwright install --no-progress chromium; \
-    PLAYWRIGHT_CHROMIUM_PATH="$( \
-      NODE_PATH="$(npm root -g)" \
-      node -e 'process.stdout.write(require("@playwright/test").chromium.executablePath())' \
-    )"; \
-    test -x "${PLAYWRIGHT_CHROMIUM_PATH}"; \
-    ln -s "${PLAYWRIGHT_CHROMIUM_PATH}" /usr/local/bin/playwright-chromium; \
-    NODE_PATH="$(npm root -g)" node -e \
-      'const { chromium } = require("@playwright/test"); (async () => { const browser = await chromium.launch({ headless: true }); const page = await browser.newPage(); await page.setContent("<!doctype html><title>playwright-smoke</title>"); if (await page.title() !== "playwright-smoke") throw new Error("Chromium smoke test failed"); await browser.close(); })().catch(error => { console.error(error); process.exit(1); });'; \
-    playwright --version; \
-    playwright-mcp --version; \
-    rm -rf /var/lib/apt/lists/*
-
-# 8c. Antigravity CLI (Google's replacement for Gemini CLI)
-# Use the bootstrapper's release manifests directly: the install.sh endpoint
-# returned a non-script response in CI. Verify the payload before extracting it.
-RUN set -eu; \
-    curl $CURL_RETRY_FLAGS --compressed -o /tmp/antigravity.json \
-      "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_${TARGETARCH}.json"; \
-    url="$(jq -er '.url | select(startswith("https://"))' /tmp/antigravity.json)"; \
-    checksum="$(jq -er '.sha512 | select(test("^[0-9a-fA-F]{128}$"))' /tmp/antigravity.json)"; \
-    curl $CURL_RETRY_FLAGS -o /tmp/antigravity.tar.gz "$url"; \
-    printf '%s  /tmp/antigravity.tar.gz\n' "$checksum" | sha512sum -c -; \
-    mkdir /tmp/antigravity; \
-    tar -xzf /tmp/antigravity.tar.gz -C /tmp/antigravity antigravity; \
-    install -m 0755 /tmp/antigravity/antigravity /usr/local/bin/agy; \
-    agy --version; \
-    rm -rf /tmp/antigravity /tmp/antigravity.json /tmp/antigravity.tar.gz
+    && echo '5dbb86c71d07a1957f2e90734092dd6a58bdcd9ebc2d8d41ca1c6e6a21d364e1  /tmp/npm.tgz' | sha256sum -c - \
+    && npm install -g --cache /tmp/npm-cache --offline --ignore-scripts \
+         --no-audit --no-fund /tmp/npm.tgz \
+    && test "$(npm --version)" = 12.0.2 \
+    && rm -rf /tmp/npm.tgz /tmp/npm-cache
 
 # 9a. rcodesign — real Apple code signer (osxcross only ships
 #    codesign_allocate, which reserves space but cannot sign).
@@ -436,11 +360,9 @@ RUN chmod +x /altivec/bin/* \
  && altivec-release --help >/dev/null \
  && altivec-app --help >/dev/null \
  && altivec-sdk --help >/dev/null \
- && ln -sf AGENTS.md /altivec/CLAUDE.md \
- && ln -sf AGENTS.md /altivec/GEMINI.md \
  && altivec-sdk audit /altivec
 
-COPY docker/final-image-smoke.sh docker/website-smoke.sh /altivec/test/
+COPY docker/final-image-smoke.sh /altivec/test/
 RUN --network=none bash /altivec/test/final-image-smoke.sh
 
 FROM altivec-runtime AS ghcr-action

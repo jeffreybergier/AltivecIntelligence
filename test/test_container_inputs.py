@@ -2,6 +2,7 @@
 """Check the actual pre-SDK COPY boundary without compilers or SDK archives."""
 from pathlib import Path
 import fnmatch
+import re
 import shlex
 import shutil
 import subprocess
@@ -18,6 +19,26 @@ def generated_directories(directory, names):
 
 
 class ContainerInputs(unittest.TestCase):
+    def test_build_only_services(self):
+        template = (ROOT / 'templates/compose.yml').read_text()
+        self.assertEqual(template, (ROOT / 'packages/altivec-app/templates/compose.yml').read_text())
+        for config, services in (((ROOT / 'compose.yml').read_text(), ['altivec']),
+                                 (template, ['altivec', 'altivec-sdk'])):
+            block = config.split('services:\n', 1)[1].split('\nvolumes:', 1)[0]
+            self.assertEqual(re.findall(r'^  ([\w-]+):', block, re.M), services)
+            self.assertNotIn('altivec-chooser', config)
+            self.assertNotIn('IS_SANDBOX', config)
+            for volume in ('altivec-sdk-legacy', 'altivec-sdk-modern'):
+                self.assertEqual(block.count(volume + ':/osxcross/'), len(services))
+
+    def test_no_agent_or_browser_install_layers(self):
+        recipe = (ROOT / 'Containerfile').read_text()
+        for marker in ('--dangerously-allow-all-scripts', '@playwright/',
+                       'PLAYWRIGHT_', 'node-pty', 'antigravity', 'npm-tool-smoke',
+                       'CLAUDE.md', 'GEMINI.md'):
+            self.assertNotIn(marker, recipe, marker)
+        self.assertFalse((ROOT / 'bin/altivec-chooser').exists())
+
     def test_samples_can_load_from_builder_inputs(self):
         with tempfile.TemporaryDirectory() as temporary:
             stage = Path(temporary)

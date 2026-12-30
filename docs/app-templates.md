@@ -123,10 +123,10 @@ and checks release versions. Use `altivec-app templates` for template discovery,
 `altivec-release doctor` for release diagnostics, and `altivec-sdk status` for
 SDK status without installing SDKs.
 
-The accompanying `website-smoke.sh` uses Ruby ERB and Bundler, serves generated
-HTML with Python, and checks it in Chromium. It does not fetch gems or require
-Apple SDKs. Jekyll/plugins remain website-owned Gemfile dependencies; this is
-an image-tooling check, not a build of a particular Jekyll website.
+The same check exercises Node.js, npm, Ruby ERB and Bundler, and rejects
+bundled agent and browser tools. It does not fetch gems or require Apple SDKs.
+Jekyll and plugins remain website-owned Gemfile dependencies. Install browser
+test tooling separately; see [the v3 migration guide](container-v3.md).
 
 Run `bash /altivec/test/final-image-smoke.sh` inside an image to repeat it.
 The SDK-dependent generated-project matrix remains a separate check.

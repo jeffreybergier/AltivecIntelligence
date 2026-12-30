@@ -15,11 +15,10 @@ Mac and iOS device. It builds Mac apps that run on all Macs with 10.4 Tiger and
 up including PowerPC, Intel, and Apple Silicon Macs. The iPhone toolchain can
 build apps that run on iPhone 3GS with iOS 5.0 and later.
 
-Why include AI? Building apps that target these old platforms requires using
-old Objective-C that does not have the syntactic sugar provided by Objective-C
-2.0 or Swift. So the AI will help with that by ensuring you are only using old
-APIs, helping you solve warnings, and typing out the very verbose Objective-C
-with no Properties, Automatic Reference Counting, or Block Syntax.
+**Upgrading from 2.x?** [Version 3](docs/container-v3.md) keeps the compiler,
+SDK tools and offline project generator in the container. Run your editor or
+coding assistant on the host. The image no longer includes coding agents,
+browser automation or global JavaScript application packages.
 
 In the end, I think everyone that is a fan of retro Macs has an app idea or two
 that would make their old Mac more useful to them. But because of lack of time
@@ -166,48 +165,16 @@ starters use portrait launch PNGs and matching plist point sizes, including
 `Default-568h@2x.png` for the taller legacy iPhone screen. See the
 [artwork contract](docs/app-templates.md) before changing these resources.
 
-**6. Use AI**
+**6. Open a shell (optional)**
 
-Altivec Intelligence has built in AI tools which keeps them sandboxed. After
-running the following command you can choose which AI tool you want to use.
-Note if you want to try for free, use your Google account with 
-[Antigravity](https://antigravity.google/pricing)
-
-`docker compose run --rm altivec-intelligence`
-
-### Introduce the AI to Your Project
-
-#### Introduction Prompt
-
-``` 
-Hello, you are inside of a docker container that has a cross-compile
-environment for building retro Mac and iPhone Apps. My app code is in
-/repo/user. The Altivec engine and examples are in /altivec. The modern
-cross-compiler toolchain is in /osxcross/modern and the Apple GCC/PowerPC
-toolchain is in /osxcross/legacy/target. Please start by reading the README.md
-in /altivec and my project AGENTS.md. App defaults are in
-/altivec/templates/AGENTS.md. Please always create makefiles for my app using
-the altivec_common_[mac|phone].mk files in /altivec so I can ensure my makefiles
-are small and make apps compatible with many retro Apple devices. Make sure you
-treat my repo (/repo/user) as the base location for your work on my app as
-changes made outside of volumes mounted in the compose.yml file will be lost
-when we finish this session. 
+```sh
+docker compose run --rm altivec "bash"
 ```
 
-#### Make a New App Prompt
-
-``` 
-I want to make my own app. My app will be called MyNewApp and I want you to use
-the altivec-app generator with the cocoa-shared template. Generate into a new
-./MyNewApp directory and run its test-host and check-project root targets.
-After that please compile the app and ensure there are no warnings. I will
-run it to make sure it works. 
-```
-
-**Note:** you can change the example app as the source depending on if you want
-an iPhone app or Mac app. Also, if you want to do networking, you may consider
-using the CURLmac or CURLphone app as starting place because those have
-AltivecCore linked.
+The generated app mounts your project at `/repo/user`. The build engine,
+examples and app guidance are under `/altivec`. Edit the host checkout and
+use Compose for builds. If you use an assistant, point it at the generated
+`AGENTS.md` and the [app-development defaults](templates/AGENTS.md).
 
 ## Deploying to Hardware
 
@@ -307,11 +274,9 @@ package is currently built.
 - [`compose.yml`](./compose.yml): The **engine-development** compose — clone-and-build the image locally and mount your live checkout at `/repo/altivec`. Only needed if you are customizing the engine itself.
 - [`bin`](./bin/): Runtime scripts on `PATH` inside the image, including `altivec-sdk` for verified SDK archive management.
 - [`docs/deployment.md`](./docs/deployment.md): Manual install, run, log collection, and cleanup recipes.
-- `AGENTS.md`: guidance for maintaining AltivecIntelligence itself (also surfaced
-  as CLAUDE.md / GEMINI.md via symlink in the image).
-- `templates/AGENTS.md`: app-development defaults copied by the chooser only when
-  the working directory has no AGENTS.md entry. Existing copies are preserved;
-  customize them for the app.
+- `AGENTS.md`: guidance for maintaining AltivecIntelligence itself.
+- `templates/AGENTS.md`: app-development defaults referenced by generated projects.
+  Starting a container never creates or replaces project instructions.
 
 ## Declarative application builds
 
